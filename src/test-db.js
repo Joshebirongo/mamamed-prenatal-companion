@@ -1,20 +1,17 @@
-import pool from './config/database.js';
+import sequelize from './config/database.js';
 
-try {
-    const result = await pool.query(`
-        SELECT
-            current_database() AS database_name,
-            COUNT(*) AS total_roles
-        FROM roles;
-    `);
+const testConnection = async () => {
+    try {
+        await sequelize.authenticate();
 
-    console.log('Database connection successful!');
-    console.log('Database access successful!');
-    console.log(result.rows[0]);
+        console.log('Database connection established successfully.');
 
-} catch (error) {
-    console.error('Database test failed:', error.message);
+    } catch (error) {
+        console.error('Unable to connect to the database:', error.message);
 
-} finally {
-    await pool.end();
-}
+    } finally {
+        await sequelize.close();
+    }
+};
+
+testConnection();
