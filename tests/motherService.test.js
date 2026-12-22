@@ -64,6 +64,34 @@ test('registers a pregnant mother and records consent in one transaction', async
     assert.equal(auditCreated.entity, 'MOTHER');
 });
 
+test('registers a mother with an already-born child', async (t) => {
+    let childCreated;
+
+    t.mock.method(sequelize, 'transaction', async (callback) => callback({}));
+    t.mock.method(Mother, 'create', async (data) => ({ id: 102, ...data }));
+    t.mock.method(Child, 'create', async (data) => {
+        childCreated = data;
+        return { id: 202, ...data };
+    });
+    t.mock.method(Consent, 'create', async (data) => ({ id: 203, ...data }));
+    t.mock.method(AuditLog, 'create', async (data) => data);
+
+    const data = {
+        full_name: 'Test Mother',
+        phone: '+243812345678',
+        birth_date: dateInDays(-10),
+        consent_given: true,
+        consent_channel: 'WHATSAPP'
+    };
+
+    const result = await registerMother(data, healthWorker);
+
+    assert.equal(childCreated.mother_id, 102);
+    assert.equal(childCreated.birth_date, data.birth_date);
+    assert.equal(result.child.birth_date, data.birth_date);
+    assert.equal(result.consent.channel, 'WHATSAPP');
+});
+
 test('rejects registration when explicit consent is missing', async () => {
     const data = { ...validMother(), consent_given: false };
 
