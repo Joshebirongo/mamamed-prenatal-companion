@@ -37,9 +37,6 @@ router.get('/:id', authorizeMotherClinic, showMother);
 router.put('/:id', authorize(...healthWorkerOnly), authorizeMotherClinic, editMother);
 router.post('/:id/consent/withdraw', authorize(...healthWorkerOnly), authorizeMotherClinic, withdrawConsent);
 
-export default router;
-
-
 router.post('/:id/children', authorize(...healthWorkerOnly), authorizeMotherClinic, async (req, res) => {
     try {
         const result = await addChildBirth(req.params.id, req.user.clinicId, req.body?.birth_date, req.user);
@@ -48,3 +45,7 @@ router.post('/:id/children', authorize(...healthWorkerOnly), authorizeMotherClin
         return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
     }
 });
+
+
+export default router;
+
