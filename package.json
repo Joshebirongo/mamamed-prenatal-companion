@@ -13,7 +13,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --test",
-    "db:migrate-reminders": "node src/scripts/migrateReminderHistory.js"
+    "db:migrate-reminders": "node src/scripts/migrateReminderHistory.js",
+    "seed:calendar": "node src/scripts/seedCalendarRules.js"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
