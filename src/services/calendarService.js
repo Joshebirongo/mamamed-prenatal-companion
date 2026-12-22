@@ -28,7 +28,7 @@ const createFromRules=async({motherId,childId=null,anchor,anchorDate,transaction
  const rules=await CalendarRule.findAll({where:{anchor,is_active:true},order:[['offset_days','ASC'],['id','ASC']],...(transaction?{transaction}:{})}),created=[];
  for(const item of rules){
   const r=plain(item),date=calculateVisitDate(anchorDate,r.offset_days);if(date<today())continue;
-  const where={mother_id:motherId,rule_id:r.id,child_id};
+  const where={mother_id:motherId,rule_id:r.id,child_id:childId};
   if(await Visit.findOne({where,...(transaction?{transaction}:{})}))continue;
   const v=await Visit.create({...where,visit_type:r.visit_type,scheduled_date:date,original_date:null,status:'planned'},{...(transaction?{transaction}:{})});
   await scheduleVisitReminders(v,transaction);created.push(v);
