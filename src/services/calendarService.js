@@ -44,12 +44,12 @@ export const generateCalendarForMother=async(motherId,transaction)=>{
   const antenatal=await Visit.findAll({where:{mother_id:motherId,visit_type:'ANTENATAL',status:['planned','postponed']},attributes:['id'],...(transaction?{transaction}:{})});
   await Visit.update({status:'closed'},{where:{id:{[Op.in]:antenatal.map(v=>v.id)}},...(transaction?{transaction}:{})});
   await cancelScheduledReminders(antenatal.map(v=>v.id),transaction);
-  for(const c of children){const child=plain(c);created.push(...await createFromRules({motherId,childId:child.id,anchor:'BIRTH',anchorDate:child.birth_date,transaction}));}
+  for(const c of children){const child=plain(c);created.push(...await createFromRules({motherId,childId:child.id,anchor:'DOB',anchorDate:child.birth_date,transaction}));}
  }
  return created;
 };
 export const recalculateAntenatalVisits=async(motherId,newEDD,userId,transaction)=>{
- const visits=await Visit.findAll({where:{mother_id:motherId,visit_type:'ANTENATAL',status:'planned'},include:[{model:CalendarRule,as:'calendarRule'}],...(transaction?{transaction,lock:transaction.LOCK.UPDATE}:{})}),changed=[];
+ const visits=await Visit.findAll({where:{mother_id:motherId,visit_type:'ANTENATAL',status:['planned','postponed']},include:[{model:CalendarRule,as:'calendarRule'}],...(transaction?{transaction,lock:transaction.LOCK.UPDATE}:{})}),changed=[];
  for(const v of visits){const rule=plain(v.calendarRule);if(!rule||rule.anchor!=='EDD')continue;const next=calculateVisitDate(newEDD,rule.offset_days);if(next===v.scheduled_date)continue;
   await v.update({original_date:v.scheduled_date,scheduled_date:next,updated_by:userId},{...(transaction?{transaction}:{})});changed.push(v.id);}
  await cancelScheduledReminders(changed,transaction);
@@ -64,7 +64,7 @@ export const recordChildBirth=async(motherId,clinicId,birthDate,user)=>{
   const visits=await Visit.findAll({where:{mother_id:mother.id,visit_type:'ANTENATAL',status:['planned','postponed']},attributes:['id'],transaction});
   await Visit.update({status:'closed',updated_by:user.id},{where:{id:{[Op.in]:visits.map(v=>v.id)}},transaction});
   await cancelScheduledReminders(visits.map(v=>v.id),transaction);
-  const generated=await createFromRules({motherId,childId:child.id,anchor:'BIRTH',anchorDate:birthDate,transaction});
+  const generated=await createFromRules({motherId,childId:child.id,anchor:'DOB',anchorDate:birthDate,transaction});
   await AuditLog.create({user_id:user.id,action:'RECORD_BIRTH',entity:'MOTHER',entity_id:mother.id,old_value:null,new_value:{child_id:child.id,birth_date:birthDate}},{transaction});
   return {child,generated_visits:generated.length};
  });
