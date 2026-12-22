@@ -431,6 +431,12 @@ export const withdrawMotherConsent = async (
             { transaction }
         );
 
+        // Archive the record immediately after consent is withdrawn (BR-16).
+        await mother.update(
+            { status: 'ARCHIVED' },
+            { transaction }
+        );
+
         const visits = await Visit.findAll({
             where: { mother_id: mother.id },
             attributes: ['id'],
@@ -461,6 +467,7 @@ export const withdrawMotherConsent = async (
                 old_value: { consent_active: true },
                 new_value: {
                     consent_active: false,
+                    mother_status: 'ARCHIVED',
                     withdrawn_at: withdrawnAt
                 }
             },
