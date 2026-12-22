@@ -8,6 +8,7 @@ import {
 } from '../controllers/motherController.js';
 import { authenticate, authorize, authorizeClinic } from '../middlewares/authMiddleware.js';
 import { Mother } from '../models/index.js';
+import { addChildBirth } from '../services/motherService.js';
 
 const router = Router();
 
@@ -37,3 +38,13 @@ router.put('/:id', authorize(...healthWorkerOnly), authorizeMotherClinic, editMo
 router.post('/:id/consent/withdraw', authorize(...healthWorkerOnly), authorizeMotherClinic, withdrawConsent);
 
 export default router;
+
+
+router.post('/:id/children', authorize(...healthWorkerOnly), authorizeMotherClinic, async (req, res) => {
+    try {
+        const result = await addChildBirth(req.params.id, req.user.clinicId, req.body?.birth_date, req.user);
+        return res.status(201).json({ status: 'success', data: result });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
+    }
+});
