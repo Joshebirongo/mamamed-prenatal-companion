@@ -538,7 +538,7 @@ export const changeVisitStatus = async (
       { transaction }
     );
 
-    if (['attended', 'closed'].includes(nextStatus)) {
+    if (['attended', 'absent', 'closed'].includes(nextStatus)) {
       await cancelScheduledReminders([visit.id], transaction);
     }
 
