@@ -6,6 +6,11 @@ import {
   authorizeClinic,
 } from '../middlewares/authMiddleware.js';
 import { Mother, Visit } from '../models/index.js';
+import { processClinicReminders } from '../services/reminderService.js';
+import {
+  listClinicFollowUps,
+  recordFollowUpAttempt,
+} from '../services/followUpService.js';
 import {
   listMotherVisits,
   getClinicVisit,
@@ -39,6 +44,52 @@ const sendError = (res, error) =>
   });
 
 router.use(authenticate, authorize(...staff));
+
+
+router.post('/reminders/process', authorize(...worker), async (req, res) => {
+  try {
+    const result = await processClinicReminders(req.user.clinicId);
+
+    return res.json({
+      status: 'success',
+      message: 'Reminder delivery simulation completed. No SMS or WhatsApp provider was contacted.',
+      data: result,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
+
+router.get('/follow-ups', async (req, res) => {
+  try {
+    const followUps = await listClinicFollowUps(req.user.clinicId);
+
+    return res.json({
+      status: 'success',
+      data: followUps,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
+
+router.post('/follow-ups/:id/attempts', authorize(...worker), async (req, res) => {
+  try {
+    const result = await recordFollowUpAttempt(
+      req.params.id,
+      req.user.clinicId,
+      req.body,
+      req.user
+    );
+
+    return res.status(201).json({
+      status: 'success',
+      data: result,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+});
 
 router.get('/mother/:motherId', async (req, res) => {
   try {
