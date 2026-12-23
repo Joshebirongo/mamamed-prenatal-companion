@@ -8,6 +8,7 @@ import {
   Mother,
   Consent,
   AuditLog,
+  User,
 } from '../models/index.js';
 
 const fail = (message, statusCode) =>
@@ -30,19 +31,6 @@ const allowedLevels = [
   'WHATSAPP',
   'IN_PERSON',
 ];
-
-const clinicVisitInclude = {
-  model: Visit,
-  as: 'visit',
-  required: true,
-  include: [{
-    model: Mother,
-    as: 'mother',
-    required: true,
-    where: { status: 'ACTIVE' },
-    attributes: ['id', 'clinic_id', 'full_name', 'phone', 'status'],
-  }],
-};
 
 /**
  * Creates one open follow-up case for each overdue, unresolved visit
@@ -95,8 +83,9 @@ export const listClinicFollowUps = async (clinicId) => {
     return FollowUpCase.findAll({
       where: { status: { [Op.ne]: 'CLOSED' } },
       include: [{
-        ...clinicVisitInclude,
-        where: undefined,
+        model: Visit,
+        as: 'visit',
+        required: true,
         include: [{
           model: Mother,
           as: 'mother',
@@ -112,7 +101,7 @@ export const listClinicFollowUps = async (clinicId) => {
         as: 'attempts',
         required: false,
         include: [{
-          model: (await import('../models/User.js')).default,
+          model: User,
           as: 'attemptedBy',
           attributes: ['id', 'email'],
         }],
