@@ -81,7 +81,7 @@ export const listClinicFollowUps = async (clinicId) => {
     }
 
     return FollowUpCase.findAll({
-      where: { status: { [Op.ne]: 'CLOSED' } },
+      where: { status: { [Op.notIn]: ['CLOSED', 'RESOLVED'] } },
       include: [{
         model: Visit,
         as: 'visit',
