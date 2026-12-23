@@ -161,7 +161,7 @@ const createFromRules = async ({
         visit_type: rule.visit_type,
         scheduled_date: scheduledDate,
         original_date: null,
-        status: 'planned',
+        status: 'PLANNED',
       },
       ...(transaction ? [{ transaction }] : [{}])
     );
@@ -209,14 +209,14 @@ export const generateCalendarForMother = async (motherId, transaction) => {
       where: {
         mother_id: motherId,
         visit_type: 'ANTENATAL',
-        status: ['planned', 'postponed'],
+        status: ['PLANNED', 'POSTPONED'],
       },
       attributes: ['id'],
       ...(transaction ? { transaction } : {}),
     });
 
     await Visit.update(
-      { status: 'closed' },
+      { status: 'CLOSED' },
       {
         where: {
           id: {
@@ -260,7 +260,7 @@ export const recalculateAntenatalVisits = async (
     where: {
       mother_id: motherId,
       visit_type: 'ANTENATAL',
-      status: ['planned', 'postponed'],
+      status: ['PLANNED', 'POSTPONED'],
     },
     include: [
       {
@@ -364,7 +364,7 @@ export const recordChildBirth = async (
       where: {
         mother_id: mother.id,
         visit_type: 'ANTENATAL',
-        status: ['planned', 'postponed'],
+        status: ['PLANNED', 'POSTPONED'],
       },
       attributes: ['id'],
       transaction,
@@ -372,7 +372,7 @@ export const recordChildBirth = async (
 
     await Visit.update(
       {
-        status: 'closed',
+        status: 'CLOSED',
         updated_by: user.id,
       },
       {
@@ -507,19 +507,21 @@ export const changeVisitStatus = async (
 ) => {
   healthWorker(user);
 
-  if (!['attended', 'absent', 'closed'].includes(status)) {
+  const nextStatus = String(status ?? '').toLowerCase();
+
+  if (!['attended', 'absent', 'closed'].includes(nextStatus)) {
     throw fail('Status must be attended, absent, or closed.', 400);
   }
 
   return sequelize.transaction(async (transaction) => {
     const visit = await findVisit(id, clinicId, transaction);
 
-    if (!['planned', 'postponed'].includes(visit.status)) {
+    if (!['PLANNED', 'POSTPONED'].includes(String(visit.status).toUpperCase())) {
       throw fail('Only planned or postponed visits can be updated.', 409);
     }
 
     if (
-      ['attended', 'absent'].includes(status) &&
+      ['attended', 'absent'].includes(nextStatus) &&
       visit.scheduled_date > today()
     ) {
       throw fail('An upcoming visit cannot be marked attended or absent.', 400);
@@ -532,7 +534,7 @@ export const changeVisitStatus = async (
 
     await visit.update(
       {
-        status,
+        status: nextStatus.toUpperCase(),
         updated_by: user.id,
       },
       { transaction }
@@ -550,7 +552,7 @@ export const changeVisitStatus = async (
         entity_id: visit.id,
         old_value: oldValue,
         new_value: {
-          status,
+          status: nextStatus.toUpperCase(),
           scheduled_date: visit.scheduled_date,
         },
       },
@@ -596,7 +598,7 @@ export const postponeClinicVisit = async (
       {
         original_date: visit.scheduled_date,
         scheduled_date: newDate,
-        status: 'postponed',
+        status: 'POSTPONED',
         updated_by: user.id,
       },
       { transaction }
