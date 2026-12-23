@@ -13,7 +13,10 @@ import {
 import {
   processClinicReminders,
 } from '../src/services/reminderService.js';
-import { scheduleVisitReminders } from '../src/services/calendarService.js';
+import {
+  scheduleVisitReminders,
+  changeVisitStatus,
+} from '../src/services/calendarService.js';
 import {
   listClinicFollowUps,
   recordFollowUpAttempt,
@@ -219,4 +222,55 @@ test('does not allow a follow-up attempt for a case outside the clinic', async (
     }, healthWorker),
     { statusCode: 404, message: 'Follow-up case not found.' }
   );
+});
+
+test('cancels a due reminder when its visit date has already passed', async (t) => {
+  mockTransaction(t);
+
+  const yesterday = new Date();
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const reminder = {
+    id: 12,
+    attempts: 0,
+    visit: {
+      scheduled_date: yesterday.toISOString().slice(0, 10),
+      mother: { id: 103 },
+    },
+    update: async (values) => Object.assign(reminder, values),
+  };
+
+  t.mock.method(Reminder, 'findAll', async () => [reminder]);
+  t.mock.method(Consent, 'findOne', async () => {
+    assert.fail('Consent must not be checked for an expired visit reminder.');
+  });
+
+  const result = await processClinicReminders(12);
+
+  assert.equal(result.results[0].status, 'cancelled');
+  assert.equal(reminder.status, 'cancelled');
+});
+
+test('cancels pending reminders when a visit is marked absent', async (t) => {
+  mockTransaction(t);
+
+  const visit = {
+    id: 14,
+    status: 'PLANNED',
+    scheduled_date: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+    mother: { id: 101, clinic_id: 12 },
+    update: async (values) => Object.assign(visit, values),
+  };
+
+  let reminderUpdate;
+  t.mock.method(Visit, 'findOne', async () => visit);
+  t.mock.method(Reminder, 'update', async (values) => {
+    reminderUpdate = values;
+    return [1];
+  });
+  t.mock.method(AuditLog, 'create', async (values) => values);
+
+  await changeVisitStatus(14, 12, 'absent', healthWorker);
+
+  assert.equal(visit.status, 'ABSENT');
+  assert.equal(reminderUpdate.status, 'cancelled');
 });
