@@ -149,6 +149,10 @@ export const recordFollowUpAttempt = async (
         model: Visit,
         as: 'visit',
         required: true,
+        where: {
+          scheduled_date: { [Op.lt]: today() },
+          status: ['PLANNED', 'POSTPONED', 'ABSENT'],
+        },
         include: [{
           model: Mother,
           as: 'mother',
