@@ -1,0 +1,103 @@
+﻿name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mamamed_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d mamamed_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: mamamed_test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      JWT_SECRET: ci-only-jwt-secret-not-for-production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply database schema
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d mamamed_test -f docs/resources/schema/schema.sql
+        env:
+          PGPASSWORD: postgres
+
+      - name: Seed calendar rules
+        run: npm run seed:calendar
+
+      - name: Seed calendar rules (repeat to verify idempotency)
+        run: npm run seed:calendar
+
+      - name: Run reminder migration
+        run: npm run db:migrate-reminders
+
+      - name: Run reminder migration (repeat to verify idempotency)
+        run: npm run db:migrate-reminders
+
+      - name: Run tests
+        run: npm test
+
+      - name: Run tests with coverage report
+        run: node --test --experimental-test-coverage tests/**/*.test.js
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
