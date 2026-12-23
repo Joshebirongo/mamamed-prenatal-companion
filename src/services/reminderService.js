@@ -1,0 +1,93 @@
+import { Op } from 'sequelize';
+
+import sequelize from '../config/database.js';
+import {
+  Reminder,
+  Visit,
+  Mother,
+  Consent,
+} from '../models/index.js';
+
+const fail = (message, statusCode) =>
+  Object.assign(new Error(message), { statusCode });
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Simulates delivery for reminders that are due in one clinic.
+ * No SMS or WhatsApp provider is contacted.
+ */
+export const processClinicReminders = async (clinicId) => {
+  if (!clinicId) {
+    throw fail('A clinic context is required.', 400);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const dueReminders = await Reminder.findAll({
+      where: {
+        status: 'scheduled',
+        scheduled_at: { [Op.lte]: new Date() },
+      },
+      include: [{
+        model: Visit,
+        as: 'visit',
+        required: true,
+        where: {
+          status: ['PLANNED', 'POSTPONED'],
+          scheduled_date: { [Op.gte]: today() },
+        },
+        include: [{
+          model: Mother,
+          as: 'mother',
+          required: true,
+          where: {
+            clinic_id: clinicId,
+            status: 'ACTIVE',
+          },
+        }],
+      }],
+      order: [['scheduled_at', 'ASC'], ['id', 'ASC']],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    const results = [];
+
+    for (const reminder of dueReminders) {
+      const motherId = reminder.visit.mother.id;
+      const activeConsent = await Consent.findOne({
+        where: {
+          mother_id: motherId,
+          withdrawn_at: null,
+        },
+        transaction,
+      });
+
+      if (!activeConsent) {
+        await reminder.update({ status: 'cancelled' }, { transaction });
+        results.push({ reminder_id: reminder.id, status: 'cancelled' });
+        continue;
+      }
+
+      const sentAt = new Date();
+
+      await reminder.update({
+        status: 'sent',
+        attempts: Number(reminder.attempts || 0) + 1,
+        sent_at: sentAt,
+      }, { transaction });
+
+      results.push({
+        reminder_id: reminder.id,
+        status: 'sent',
+        simulated: true,
+        sent_at: sentAt,
+      });
+    }
+
+    return {
+      processed: results.length,
+      results,
+    };
+  });
+};
