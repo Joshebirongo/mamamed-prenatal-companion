@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { generateCalendarForMother, recalculateAntenatalVisits, recordChildBirth } from './calendarService.js';
 import sequelize from '../config/database.js';
 import {
     Mother,
@@ -243,6 +244,8 @@ export const registerMother = async (data, authenticatedUser) => {
             { transaction }
         );
 
+        await generateCalendarForMother(mother.id, transaction);
+
         return {
             message: 'Mother registered successfully.',
             mother: {
@@ -350,6 +353,10 @@ export const updateMother = async (motherId, clinicId, data, authenticatedUser) 
         }
 
         await mother.update(newValue, { transaction });
+
+        if (Object.prototype.hasOwnProperty.call(newValue, 'expected_due_date') && newValue.expected_due_date !== oldValue.expected_due_date) {
+            await recalculateAntenatalVisits(mother.id, newValue.expected_due_date, authenticatedUser.id, transaction);
+        }
 
         await AuditLog.create(
             {
@@ -481,4 +488,10 @@ export const withdrawMotherConsent = async (
             withdrawn_at: withdrawnAt
         };
     });
+};
+
+
+export const addChildBirth = async (motherId, clinicId, birthDate, authenticatedUser) => {
+    validateAuthenticatedHealthWorker(authenticatedUser);
+    return recordChildBirth(motherId, clinicId, birthDate, authenticatedUser);
 };
