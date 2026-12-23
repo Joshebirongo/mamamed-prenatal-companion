@@ -46,6 +46,7 @@ test('simulates a due reminder only when consent is active', async (t) => {
 
   t.mock.method(Reminder, 'findAll', async () => [reminder]);
   t.mock.method(Consent, 'findOne', async () => ({ id: 1, withdrawn_at: null }));
+  t.mock.method(AuditLog, 'create', async (data) => data);
 
   const result = await processClinicReminders(12);
 
@@ -68,6 +69,7 @@ test('cancels a due reminder when active consent is missing', async (t) => {
 
   t.mock.method(Reminder, 'findAll', async () => [reminder]);
   t.mock.method(Consent, 'findOne', async () => null);
+  t.mock.method(AuditLog, 'create', async (data) => data);
 
   const result = await processClinicReminders(12);
 
@@ -243,6 +245,7 @@ test('cancels a due reminder when its visit date has already passed', async (t) 
   t.mock.method(Consent, 'findOne', async () => {
     assert.fail('Consent must not be checked for an expired visit reminder.');
   });
+  t.mock.method(AuditLog, 'create', async (data) => data);
 
   const result = await processClinicReminders(12);
 
