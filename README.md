@@ -23,9 +23,11 @@ The current backend work focuses on:
 - Postnatal and immunization visit generation from a child's date of birth.
 - Visit retrieval, status management, and postponement.
 - Reminder scheduling for two days and one day before a visit, subject to active consent.
+- Simulated reminder processing with delivery status history.
+- Clinic-scoped identification of overdue visits and follow-up attempt tracking.
 - Audit records for important changes.
 
-The clinic missed-visit follow-up workflow, administrative configuration, and remaining MVP verification are tracked separately in the project issues. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
+Administrative configuration and final MVP verification remain tracked separately in the project issues. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
 
 ## User roles
 
@@ -83,10 +85,10 @@ Mothers are beneficiaries of the service and do not need an application login in
 ```bash
 git clone https://github.com/Joshebirongo/mamamed-prenatal-companion.git
 cd mamamed-prenatal-companion
-git checkout MPC-S06-4
+git checkout feat/MPC-S06-5-reminders-follow-up
 ```
 
-The feature branch is referenced here because it contains the current mother-registration and visit-calendar work while the related pull requests are being reviewed.
+This feature branch includes the reminder processing and missed-visit follow-up work for issue #43.
 
 ### 2. Install dependencies
 
