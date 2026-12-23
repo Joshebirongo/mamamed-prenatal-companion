@@ -8,7 +8,6 @@ import {
   Consent,
   FollowUpCase,
   FollowUpAttempt,
-  CalendarRule,
   AuditLog,
 } from '../src/models/index.js';
 import {
