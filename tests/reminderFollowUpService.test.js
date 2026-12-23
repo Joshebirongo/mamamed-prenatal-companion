@@ -8,11 +8,13 @@ import {
   Consent,
   FollowUpCase,
   FollowUpAttempt,
+  CalendarRule,
   AuditLog,
 } from '../src/models/index.js';
 import {
   processClinicReminders,
 } from '../src/services/reminderService.js';
+import { scheduleVisitReminders } from '../src/services/calendarService.js';
 import {
   listClinicFollowUps,
   recordFollowUpAttempt,
@@ -178,4 +180,44 @@ test('records a follow-up attempt and updates its case', async (t) => {
   assert.equal(result.attempt.id, 40);
   assert.equal(auditData.old_value.status, 'OPEN');
   assert.equal(auditData.new_value.status, 'IN_PROGRESS');
+});
+
+test('does not recreate a reminder already sent for the same visit date', async (t) => {
+  const existingReminder = { id: 99, status: 'sent' };
+  let createCalls = 0;
+  const queriedOffsets = [];
+
+  t.mock.method(Consent, 'findOne', async () => ({ id: 8 }));
+  t.mock.method(Reminder, 'findOne', async ({ where }) => {
+    queriedOffsets.push(where.offset_days);
+    assert.deepEqual(where.status, ['scheduled', 'sent']);
+    return existingReminder;
+  });
+  t.mock.method(Reminder, 'create', async () => {
+    createCalls += 1;
+    return { id: 100 };
+  });
+
+  const reminders = await scheduleVisitReminders({
+    id: 70,
+    mother_id: 170,
+    scheduled_date: '2099-01-01',
+  });
+
+  assert.equal(reminders.length, 2);
+  assert.equal(createCalls, 0);
+  assert.deepEqual(queriedOffsets, [2, 1]);
+});
+
+test('does not allow a follow-up attempt for a case outside the clinic', async (t) => {
+  mockTransaction(t);
+  t.mock.method(FollowUpCase, 'findOne', async () => null);
+
+  await assert.rejects(
+    recordFollowUpAttempt(999, 12, {
+      outcome: 'CONTACTED',
+      level: 'PHONE_CALL',
+    }, healthWorker),
+    { statusCode: 404, message: 'Follow-up case not found.' }
+  );
 });
