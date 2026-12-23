@@ -5,6 +5,8 @@ import {
     Mother,
     Child,
     Consent,
+    Visit,
+    CalendarRule,
     AuditLog
 } from '../src/models/index.js';
 import {
@@ -54,6 +56,10 @@ test('registers a pregnant mother and records consent in one transaction', async
         auditCreated = data;
         return data;
     });
+    // Keep this registration test isolated from the calendar service's database queries.
+    t.mock.method(Mother, 'findByPk', async () => ({ id: 101, expected_due_date: validMother().expected_due_date }));
+    t.mock.method(Child, 'findAll', async () => []);
+    t.mock.method(CalendarRule, 'findAll', async () => []);
 
     const result = await registerMother(validMother(), healthWorker);
 
@@ -83,6 +89,13 @@ test('registers a mother with an already-born child', async (t) => {
         consent_given: true,
         consent_channel: 'WHATSAPP'
     };
+
+    // Mock calendar dependencies so this test focuses on registration and consent.
+    t.mock.method(Mother, 'findByPk', async () => ({ id: 102, expected_due_date: null }));
+    t.mock.method(Child, 'findAll', async () => [{ id: 202, birth_date: data.birth_date }]);
+    t.mock.method(Visit, 'findAll', async () => []);
+    t.mock.method(Visit, 'update', async () => [0]);
+    t.mock.method(CalendarRule, 'findAll', async () => []);
 
     const result = await registerMother(data, healthWorker);
 
