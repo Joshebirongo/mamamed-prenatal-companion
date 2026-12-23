@@ -179,6 +179,7 @@ export const recordFollowUpAttempt = async (
       throw fail('Active consent is required before contacting this mother.', 409);
     }
 
+    const previousStatus = followUpCase.status;
     const attemptedAt = new Date();
 
     const attempt = await FollowUpAttempt.create({
@@ -203,7 +204,7 @@ export const recordFollowUpAttempt = async (
       action: 'FOLLOW_UP_ATTEMPT',
       entity: 'FOLLOW_UP_CASE',
       entity_id: followUpCase.id,
-      old_value: { status: followUpCase.status },
+      old_value: { status: previousStatus },
       new_value: {
         status: nextStatus,
         outcome,
