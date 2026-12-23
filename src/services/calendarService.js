@@ -583,7 +583,7 @@ export const postponeClinicVisit = async (
   return sequelize.transaction(async (transaction) => {
     const visit = await findVisit(id, clinicId, transaction);
 
-    if (!['planned', 'postponed'].includes(visit.status)) {
+    if (!['PLANNED', 'POSTPONED'].includes(String(visit.status).toUpperCase())) {
       throw fail('Only planned or postponed visits can be postponed.', 409);
     }
 
@@ -615,7 +615,7 @@ export const postponeClinicVisit = async (
         old_value: oldValue,
         new_value: {
           scheduled_date: newDate,
-          status: 'postponed',
+          status: 'POSTPONED',
         },
       },
       { transaction }
