@@ -79,17 +79,15 @@ export const scheduleVisitReminders = async (visit, transaction) => {
       where: {
         visit_id: visitData.id,
         offset_days: offset,
-        status: 'scheduled',
+        scheduled_at: scheduledAt,
+        status: ['scheduled', 'sent'],
       },
       ...(transaction ? { transaction } : {}),
     });
 
+    // A reminder already scheduled or simulated as sent for this exact
+    // visit date must not be recreated when calendar generation is repeated.
     if (existingReminder) {
-      await existingReminder.update(
-        { scheduled_at: scheduledAt },
-        ...(transaction ? [{ transaction }] : [{}])
-      );
-
       reminders.push(existingReminder);
       continue;
     }
@@ -540,7 +538,7 @@ export const changeVisitStatus = async (
       { transaction }
     );
 
-    if (['attended', 'closed'].includes(nextStatus)) {
+    if (['attended', 'absent', 'closed'].includes(nextStatus)) {
       await cancelScheduledReminders([visit.id], transaction);
     }
 
