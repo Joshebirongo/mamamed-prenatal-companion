@@ -4,7 +4,7 @@ A maternal and child health follow-up web application for expecting mothers and 
 
 MamaMed is designed for an initial pilot with partner clinics in the Democratic Republic of the Congo (DRC). It helps health workers organize maternal and child follow-up from pregnancy through the child's first two years.
 
-> **Project status:** Academic MVP under development. This repository contains the backend implementation and project documentation. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
+> **Project status:** Academic MVP under development. This repository currently contains the backend implementation and project documentation. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
 
 ## The problem
 
@@ -14,7 +14,7 @@ MamaMed aims to make follow-up more consistent through a clinic-managed record, 
 
 ## MVP scope
 
-The current backend work focuses on:
+The current backend work includes:
 
 - Staff authentication and role-based access.
 - Clinic-scoped mother records.
@@ -23,7 +23,7 @@ The current backend work focuses on:
 - Postnatal and immunization visit generation from a child's date of birth.
 - Visit retrieval, status management, and postponement.
 - Reminder scheduling for two days and one day before a visit, subject to active consent.
-- Simulated reminder processing with delivery status history.
+- Simulated processing of due reminders, including delivery status and attempt history.
 - Clinic-scoped identification of overdue visits and follow-up attempt tracking.
 - Audit records for important changes.
 
@@ -33,10 +33,10 @@ Administrative configuration and final MVP verification remain tracked separatel
 
 | Role | Main responsibilities |
 |---|---|
-| Health Worker / Midwife | Register and update mothers, manage consent, and record visit outcomes for their clinic. |
+| Health Worker / Midwife | Register and update mothers, manage consent, record visit outcomes, process reminders, and record follow-up attempts for their clinic. |
 | Clinic Manager | View mother records belonging to their clinic; no mother-record editing. |
 | System Administrator | Manage system-level configuration and clinic accounts; no access to mothers' personal records. |
- 
+
 Mothers are beneficiaries of the service and do not need an application login in this MVP.
 
 ## Technology stack
@@ -85,10 +85,10 @@ Mothers are beneficiaries of the service and do not need an application login in
 ```bash
 git clone https://github.com/Joshebirongo/mamamed-prenatal-companion.git
 cd mamamed-prenatal-companion
-git checkout feat/MPC-S06-5-reminders-follow-up
+git checkout MPC-S06-5
 ```
 
-This feature branch includes the reminder processing and missed-visit follow-up work for issue #43.
+The branch above contains the reminder processing and missed-visit follow-up implementation for issue #43. Use the repository's `main` branch for the latest merged version.
 
 ### 2. Install dependencies
 
@@ -124,14 +124,14 @@ Wait until the PostgreSQL container is healthy before running database commands.
 
 ### 5. Prepare calendar and reminder database features
 
-On the current feature branch, run the setup scripts in this order:
+Run the setup scripts in this order against the intended development database:
 
 ```bash
 npm run seed:calendar
 npm run db:migrate-reminders
 ```
 
-Run these against the intended development database. Do not run database setup scripts against production data.
+Do not run database setup scripts against production data.
 
 ### 6. Start the API
 
@@ -172,11 +172,11 @@ All protected endpoints require a valid JWT in the `Authorization: Bearer <token
 | GET | `/api/visits/:id` | Retrieve a visit |
 | PATCH | `/api/visits/:id/status` | Record an eligible visit status |
 | POST | `/api/visits/:id/postpone` | Postpone a visit to a future date |
-| POST | `/api/visits/reminders/process` | Simulate delivery of due reminders for the authenticated clinic (health worker only) |
+| POST | `/api/visits/reminders/process` | Process due reminders for the authenticated clinic (health worker only; simulated delivery) |
 | GET | `/api/visits/follow-ups` | List overdue visits requiring clinic follow-up |
 | POST | `/api/visits/follow-ups/:id/attempts` | Record a follow-up attempt (health worker only) |
 
-Follow-up attempt body example:
+### Follow-up attempt example
 
 ```json
 {
@@ -186,24 +186,30 @@ Follow-up attempt body example:
 }
 ```
 
-Allowed outcomes: `CONTACTED`, `NO_ANSWER`, `RESCHEDULED`, `REFERRED`, `DECLINED`, and `RESOLVED`. Allowed contact levels: `PHONE_CALL`, `SMS`, `WHATSAPP`, and `IN_PERSON`. Active consent is checked before reminder processing and before recording a contact attempt. Reminder processing only records a simulated `sent` result; it does not contact an SMS or WhatsApp provider.
+Allowed outcomes: `CONTACTED`, `NO_ANSWER`, `RESCHEDULED`, `REFERRED`, `DECLINED`, and `RESOLVED`.
 
-Request bodies and response examples are also documented in the relevant route/service implementation and pull requests.
+Allowed contact levels: `PHONE_CALL`, `SMS`, `WHATSAPP`, and `IN_PERSON`.
+
+Active consent is checked before reminder processing and before recording a contact attempt. Follow-up records and attempts are restricted to the authenticated user's clinic. Reminder processing records a simulated `sent` result; it does not contact an SMS or WhatsApp provider.
+
+Request and response details can also be reviewed in the relevant route and service files.
 
 ## Automated tests
 
-Run the automated test suite from the feature branch:
+Run the automated test suite:
 
 ```bash
 npm test
 ```
 
-Tests use synthetic data and should not use real patient information. Record the actual test output when reporting verification; do not treat a successful manual API request as a substitute for the automated suite.
+**Latest local test run (23 December 2026):** 25 tests passed, 0 failed. This includes the authentication, model loading, mother registration, calendar, reminder, and missed-visit follow-up tests. Endpoint verification against the local development database is a separate manual check and remains to be completed.
+
+Tests use synthetic data and must not use real patient information.
 
 ## Privacy, safety, and MVP limitations
 
 - Mother records are restricted to the clinic associated with the authenticated staff member.
-- Explicit consent is required before reminders can be scheduled.
+- Explicit consent is required before reminders can be scheduled or follow-up contact attempts can be recorded.
 - Reminder messages are intended to be discreet and must not expose medical details.
 - Reminder delivery is simulated in this academic MVP. No live SMS or WhatsApp provider is connected.
 - Calendar rules must be reviewed and validated by qualified local health professionals before real-world clinical use.
@@ -216,9 +222,10 @@ Tests use synthetic data and should not use real patient information. Record the
 - [Documentation index](docs/README.md)
 - [Sprint 6 — Mother registration and consent PR #46](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/46)
 - [Sprint 6 — Visit calendar and management PR #47](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/47)
+- [Sprint 6 — Reminder processing and missed-visit follow-up PR #55](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/55)
 
 ## Development workflow
 
-Work is organized through GitHub Issues, feature branches, and pull requests. Each pull request should describe its scope, link the related issue, and state which tests or manual checks were actually completed.
+Work is organized through GitHub Issues, issue-based feature branches, and pull requests. Each pull request should describe its scope, link the related issue, and state which automated tests or manual checks were actually completed.
 
 For questions or review feedback, please use the repository's GitHub Issues and Pull Requests.
