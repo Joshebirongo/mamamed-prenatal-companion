@@ -34,7 +34,6 @@ export const processClinicReminders = async (clinicId) => {
         required: true,
         where: {
           status: ['PLANNED', 'POSTPONED'],
-          scheduled_date: { [Op.gte]: today() },
         },
         include: [{
           model: Mother,
@@ -54,6 +53,12 @@ export const processClinicReminders = async (clinicId) => {
     const results = [];
 
     for (const reminder of dueReminders) {
+      if (reminder.visit.scheduled_date < today()) {
+        await reminder.update({ status: 'cancelled' }, { transaction });
+        results.push({ reminder_id: reminder.id, status: 'cancelled' });
+        continue;
+      }
+
       const motherId = reminder.visit.mother.id;
       const activeConsent = await Consent.findOne({
         where: {
