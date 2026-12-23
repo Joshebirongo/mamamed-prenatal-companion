@@ -6,6 +6,7 @@ import {
   Visit,
   Mother,
   Consent,
+  AuditLog,
 } from '../models/index.js';
 
 const fail = (message, statusCode) =>
@@ -17,7 +18,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * Simulates delivery for reminders that are due in one clinic.
  * No SMS or WhatsApp provider is contacted.
  */
-export const processClinicReminders = async (clinicId) => {
+export const processClinicReminders = async (clinicId, userId = null) => {
   if (!clinicId) {
     throw fail('A clinic context is required.', 400);
   }
@@ -55,6 +56,14 @@ export const processClinicReminders = async (clinicId) => {
     for (const reminder of dueReminders) {
       if (reminder.visit.scheduled_date < today()) {
         await reminder.update({ status: 'cancelled' }, { transaction });
+        await AuditLog.create({
+          user_id: userId,
+          action: 'CANCEL_REMINDER',
+          entity: 'REMINDER',
+          entity_id: reminder.id,
+          old_value: { status: 'scheduled' },
+          new_value: { status: 'cancelled', reason: 'VISIT_DATE_PASSED' },
+        }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
         continue;
       }
@@ -70,6 +79,14 @@ export const processClinicReminders = async (clinicId) => {
 
       if (!activeConsent) {
         await reminder.update({ status: 'cancelled' }, { transaction });
+        await AuditLog.create({
+          user_id: userId,
+          action: 'CANCEL_REMINDER',
+          entity: 'REMINDER',
+          entity_id: reminder.id,
+          old_value: { status: 'scheduled' },
+          new_value: { status: 'cancelled', reason: 'CONSENT_INACTIVE' },
+        }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
         continue;
       }
@@ -80,6 +97,20 @@ export const processClinicReminders = async (clinicId) => {
         status: 'sent',
         attempts: Number(reminder.attempts || 0) + 1,
         sent_at: sentAt,
+      }, { transaction });
+
+      await AuditLog.create({
+        user_id: userId,
+        action: 'SIMULATE_REMINDER_DELIVERY',
+        entity: 'REMINDER',
+        entity_id: reminder.id,
+        old_value: { status: 'scheduled' },
+        new_value: {
+          status: 'sent',
+          delivery: 'SIMULATED',
+          offset_days: reminder.offset_days,
+          sent_at: sentAt,
+        },
       }, { transaction });
 
       results.push({
