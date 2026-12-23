@@ -48,7 +48,7 @@ router.use(authenticate, authorize(...staff));
 
 router.post('/reminders/process', authorize(...worker), async (req, res) => {
   try {
-    const result = await processClinicReminders(req.user.clinicId);
+    const result = await processClinicReminders(req.user.clinicId, req.user.id);
 
     return res.json({
       status: 'success',
