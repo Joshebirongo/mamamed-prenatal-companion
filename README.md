@@ -170,8 +170,23 @@ All protected endpoints require a valid JWT in the `Authorization: Bearer <token
 | GET | `/api/visits/:id` | Retrieve a visit |
 | PATCH | `/api/visits/:id/status` | Record an eligible visit status |
 | POST | `/api/visits/:id/postpone` | Postpone a visit to a future date |
+| POST | `/api/visits/reminders/process` | Simulate delivery of due reminders for the authenticated clinic (health worker only) |
+| GET | `/api/visits/follow-ups` | List overdue visits requiring clinic follow-up |
+| POST | `/api/visits/follow-ups/:id/attempts` | Record a follow-up attempt (health worker only) |
 
-Request bodies and response examples are documented in the relevant route/controller implementation and the pull requests.
+Follow-up attempt body example:
+
+```json
+{
+  "outcome": "CONTACTED",
+  "level": "PHONE_CALL",
+  "note": "Mother was reached."
+}
+```
+
+Allowed outcomes: `CONTACTED`, `NO_ANSWER`, `RESCHEDULED`, `REFERRED`, `DECLINED`, and `RESOLVED`. Allowed contact levels: `PHONE_CALL`, `SMS`, `WHATSAPP`, and `IN_PERSON`. Active consent is checked before reminder processing and before recording a contact attempt. Reminder processing only records a simulated `sent` result; it does not contact an SMS or WhatsApp provider.
+
+Request bodies and response examples are also documented in the relevant route/service implementation and pull requests.
 
 ## Automated tests
 
