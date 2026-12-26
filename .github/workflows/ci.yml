@@ -1,4 +1,4 @@
-﻿name: CI
+﻿name: Backend CI (Node/Express API)
 
 on:
   push:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Test (Node ${{ matrix.node-version }})
+    name: Backend tests & coverage (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -83,7 +83,7 @@ jobs:
         run: node --test --experimental-test-coverage tests/**/*.test.js
 
   audit:
-    name: Dependency audit
+    name: Backend dependency audit (npm, high+)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
