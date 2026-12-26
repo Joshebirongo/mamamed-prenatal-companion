@@ -60,15 +60,15 @@ Login returns `status`, `message`, and `data` containing the JWT and user summar
   Outcomes: CONTACTED, NO_ANSWER, RESCHEDULED, REFERRED, DECLINED, RESOLVED. Levels: PHONE_CALL, SMS, WHATSAPP, IN_PERSON. Note max 2,000 characters.
 
 ## Setup and tests
-Copy `.env.example` to `.env`; configure DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, DB_PORT, POSTGRES_ADMIN_PASSWORD and a private JWT_SECRET. With the supplied Compose file, the PostgreSQL service is named `postgres` and is exposed on host port 5433 by default. Never commit `.env` or publish secrets.
+Copy the root `.env.example` to the root `.env`; the backend loads this file from its workspace. Configure DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, DB_PORT, POSTGRES_ADMIN_PASSWORD and a private JWT_SECRET. With the supplied Compose file, the PostgreSQL service is named `postgres` and is exposed on host port 5433 by default. Never commit `.env` or publish secrets.
 
 From Git Bash at the repository root, start PostgreSQL and apply the schema to the development database:
 ```bash
 docker compose up -d
 docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/schema/schema.sql
-npm install
-npm run seed:calendar
-npm run db:migrate-reminders
+npm --prefix backend ci
+npm --prefix backend run seed:calendar
+npm --prefix backend run db:migrate-reminders
 ```
 If your `.env` uses a different database name, replace `mamamed_db` in the command. Do not apply schema setup to a database containing real data.
 
@@ -77,7 +77,7 @@ For integration tests, create a separate test database and apply the schema to i
 docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE mamamed_test;"
 docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
 ```
-In Git Bash, set `export DB_NAME=mamamed_test` before running `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, use `$env:DB_NAME = "mamamed_test"`. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. Tests use synthetic data only.
+In Git Bash, set `export DB_NAME=mamamed_test` before running `npm --prefix backend run seed:calendar`, `npm --prefix backend run db:migrate-reminders`, and `npm --prefix backend test`. In PowerShell, use `$env:DB_NAME = "mamamed_test"`. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. Tests use synthetic data only.
 
 ## Known limitations
 - Reminder delivery is simulated; no SMS/WhatsApp provider is connected.

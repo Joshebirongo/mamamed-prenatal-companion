@@ -4,7 +4,7 @@ A maternal and child health follow-up web application for expecting mothers and 
 
 MamaMed is designed for an initial pilot with partner clinics in the Democratic Republic of the Congo (DRC). It helps health workers organize maternal and child follow-up from pregnancy through the child's first two years.
 
-> **Project status:** Academic MVP under development. This repository currently contains the backend implementation and project documentation. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
+> **Project status:** Academic MVP under development. The repository is organized as a backend API, a frontend workspace, and project documentation. The backend MVP is implemented; the frontend workspace is ready for development. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
 
 ## The problem
 
@@ -27,7 +27,7 @@ The current backend work includes:
 - Clinic-scoped identification of overdue visits and follow-up attempt tracking.
 - Audit records for important changes.
 
-Administrative configuration and final MVP verification remain tracked separately in the project issues. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
+The backend implementation and automated MVP verification are complete for the current scope. Version 2 features described in the project document—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
 
 ## User roles
 
@@ -54,21 +54,17 @@ Mothers are beneficiaries of the service and do not need an application login in
 
 ```text
 .
-├── docs/
-│   ├── management/       # Sprint plans and project management records
-│   └── resources/        # Project definition and design resources
-├── src/
-│   ├── config/           # Database configuration
-│   ├── controllers/      # HTTP request handlers
-│   ├── middlewares/      # Authentication and authorization
-│   ├── models/           # Sequelize models and associations
-│   ├── routes/           # API route definitions
-│   ├── scripts/          # Database maintenance and calendar seeding
-│   └── services/         # Business logic
-├── tests/                # Automated tests
-├── .env.example          # Environment variable template
+├── backend/
+│   ├── src/
+│   ├── tests/
+│   ├── package.json
+│   ├── package-lock.json
+│   └── Dockerfile
+├── frontend/             # React application workspace
+├── docs/                 # Project, API, design and sprint documentation
+├── .env.example          # Local environment template (kept at repository root)
 ├── docker-compose.yml    # Local PostgreSQL service
-└── package.json
+└── README.md
 ```
 
 ## Getting started
@@ -93,7 +89,7 @@ Use `main` for the latest merged backend. Switch to the issue-specific branch (f
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm --prefix backend ci
 ```
 
 ### 3. Configure environment variables
@@ -133,8 +129,8 @@ If your `.env` uses another database name, replace `mamamed_db` accordingly.
 Run the setup scripts in this order against the intended development database:
 
 ```bash
-npm run seed:calendar
-npm run db:migrate-reminders
+npm --prefix backend run seed:calendar
+npm --prefix backend run db:migrate-reminders
 ```
 
 Do not run database setup scripts against production data.
@@ -144,16 +140,16 @@ Do not run database setup scripts against production data.
 Development mode:
 
 ```bash
-npm run dev
+npm --prefix backend run dev
 ```
 
 Or standard mode:
 
 ```bash
-npm start
+npm --prefix backend start
 ```
 
-The API listens on port `3000` by default. Set `API_PORT` in `.env` to use another port (for example, `API_PORT=7599`). `PORT` is accepted as a fallback.
+The API reads the root `.env` file when run from the backend workspace and listens on port `3000` by default. Set `API_PORT` in `.env` to use another port (for example, `API_PORT=7599`). `PORT` is accepted as a fallback.
 
 ### 7. Check the API
 
@@ -205,7 +201,7 @@ Complete request examples, role requirements, response envelopes, and common err
 Run the automated test suite:
 
 ```bash
-npm test
+npm --prefix backend test
 ```
 
 The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). Create it and apply the schema before testing:
@@ -215,7 +211,7 @@ docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE 
 docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
 ```
 
-In Git Bash, run `export DB_NAME=mamamed_test`, then `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The GitHub Actions checks for Node.js 22 and 24, including the dependency audit, also passed for the preceding commit; they are rerun when this documentation update is pushed.
+In Git Bash, run `export DB_NAME=mamamed_test`, then `npm --prefix backend run seed:calendar`, `npm --prefix backend run db:migrate-reminders`, and `npm --prefix backend test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The GitHub Actions checks for Node.js 22 and 24, including the dependency audit, also passed for the preceding commit; they are rerun when this documentation update is pushed.
 
 Tests use synthetic data and must not use real patient information.
 
@@ -228,6 +224,16 @@ Tests use synthetic data and must not use real patient information.
 - Calendar rules must be reviewed and validated by qualified local health professionals before real-world clinical use.
 - MamaMed does not diagnose, provide emergency triage, or replace professional medical advice.
 - Use synthetic records only for development, demonstrations, and automated tests.
+
+## Backend deployment
+
+A production Docker image can be built from the repository root with:
+
+```bash
+docker build -f backend/Dockerfile -t mamamed-api ./backend
+```
+
+Provide `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT`, and `JWT_SECRET` as deployment environment variables. The host platform may provide `PORT`; the API accepts it as a fallback after `API_PORT`. Deploy the backend only after connecting a managed PostgreSQL database, applying the reviewed schema and idempotent setup scripts, and configuring secrets. Do not use real patient data in an unvalidated academic MVP.
 
 ## Project documentation
 
