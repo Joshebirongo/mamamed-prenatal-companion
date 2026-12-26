@@ -12,6 +12,16 @@ import {
 } from '../models/index.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
+const isValidDateOnly = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+const isWithinLast24Months = (value) => {
+  const limit = new Date(`${today()}T00:00:00.000Z`);
+  limit.setUTCFullYear(limit.getUTCFullYear() - 2);
+  return value >= limit.toISOString().slice(0, 10) && value <= today();
+};
 
 export const calculateVisitDate = (date, offset) => {
   const result = new Date(`${date}T00:00:00.000Z`);
@@ -326,13 +336,8 @@ export const recordChildBirth = async (
   birthDate,
   user
 ) => {
-  if (
-    typeof birthDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
-    Number.isNaN(new Date(`${birthDate}T00:00:00Z`).getTime()) ||
-    birthDate > today()
-  ) {
-    throw fail('A valid birth date in the past or today is required.', 400);
+  if (!isValidDateOnly(birthDate) || !isWithinLast24Months(birthDate)) {
+    throw fail('The child birth date must be valid and within the last 24 months.', 400);
   }
 
   return sequelize.transaction(async (transaction) => {
@@ -569,17 +574,16 @@ export const postponeClinicVisit = async (
 ) => {
   healthWorker(user);
 
-  if (
-    typeof newDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(newDate) ||
-    Number.isNaN(new Date(`${newDate}T00:00:00Z`).getTime()) ||
-    newDate <= today()
-  ) {
+  if (!isValidDateOnly(newDate) || newDate <= today()) {
     throw fail('The new visit date must be a valid future date.', 400);
   }
 
   return sequelize.transaction(async (transaction) => {
     const visit = await findVisit(id, clinicId, transaction);
+
+    if (visit.mother?.status !== 'ACTIVE') {
+      throw fail('Visits belonging to archived mother records cannot be postponed.', 409);
+    }
 
     if (!['PLANNED', 'POSTPONED'].includes(String(visit.status).toUpperCase())) {
       throw fail('Only planned or postponed visits can be postponed.', 409);
@@ -594,7 +598,7 @@ export const postponeClinicVisit = async (
 
     await visit.update(
       {
-        original_date: visit.scheduled_date,
+        original_date: visit.original_date || visit.scheduled_date,
         scheduled_date: newDate,
         status: 'POSTPONED',
         updated_by: user.id,

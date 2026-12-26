@@ -4,6 +4,7 @@ import {
   authenticate,
   authorize,
   authorizeClinic,
+  validateNumericId,
 } from '../middlewares/authMiddleware.js';
 import { Mother, Visit } from '../models/index.js';
 import { processClinicReminders } from '../services/reminderService.js';
@@ -40,7 +41,7 @@ const clinicGuard = authorizeClinic(async (req) => {
 const sendError = (res, error) =>
   res.status(error.statusCode || 500).json({
     status: 'error',
-    message: error.message || 'Unexpected error.',
+    message: (error.statusCode || 500) < 500 ? (error.message || 'Request could not be processed.') : 'An unexpected error occurred.',
   });
 
 router.use(authenticate, authorize(...staff));
@@ -73,7 +74,7 @@ router.get('/follow-ups', async (req, res) => {
   }
 });
 
-router.post('/follow-ups/:id/attempts', authorize(...worker), async (req, res) => {
+router.post('/follow-ups/:id/attempts', validateNumericId('id'), authorize(...worker), async (req, res) => {
   try {
     const result = await recordFollowUpAttempt(
       req.params.id,
@@ -91,7 +92,7 @@ router.post('/follow-ups/:id/attempts', authorize(...worker), async (req, res) =
   }
 });
 
-router.get('/mother/:motherId', async (req, res) => {
+router.get('/mother/:motherId', validateNumericId('motherId'), async (req, res) => {
   try {
     const visits = await listMotherVisits(
       req.params.motherId,
@@ -107,7 +108,7 @@ router.get('/mother/:motherId', async (req, res) => {
   }
 });
 
-router.get('/:id', clinicGuard, async (req, res) => {
+router.get('/:id', validateNumericId('id'), clinicGuard, async (req, res) => {
   try {
     const visit = await getClinicVisit(
       req.params.id,
@@ -125,6 +126,7 @@ router.get('/:id', clinicGuard, async (req, res) => {
 
 router.patch(
   '/:id/status',
+  validateNumericId('id'),
   authorize(...worker),
   clinicGuard,
   async (req, res) => {
@@ -148,6 +150,7 @@ router.patch(
 
 router.post(
   '/:id/postpone',
+  validateNumericId('id'),
   authorize(...worker),
   clinicGuard,
   async (req, res) => {

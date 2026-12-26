@@ -15,13 +15,13 @@ const createError = (message, statusCode) => {
 };
 
 export const login = async (email, password) => {
-  if (!email || !password) {
-    throw createError('Email and password are required.', 400);
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+    throw createError('A valid email and password are required.', 400);
   }
-
+  const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({
     where: {
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
     },
     include: [
       {

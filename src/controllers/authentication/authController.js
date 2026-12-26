@@ -14,9 +14,7 @@ export const loginUser = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(error.statusCode || 500).json({
-            status: 'error',
-            message: error.message || 'An unexpected error occurred.'
-        });
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({ status: 'error', message: statusCode < 500 ? (error.message || 'Request could not be processed.') : 'An unexpected error occurred.' });
     }
 };

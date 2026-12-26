@@ -85,10 +85,10 @@ Mothers are beneficiaries of the service and do not need an application login in
 ```bash
 git clone https://github.com/Joshebirongo/mamamed-prenatal-companion.git
 cd mamamed-prenatal-companion
-git checkout MPC-S06-5
+git checkout main
 ```
 
-The branch above contains the reminder processing and missed-visit follow-up implementation for issue #43. Use the repository's `main` branch for the latest merged version.
+Use `main` for the latest merged backend. Switch to the issue-specific branch (for example, `MPC-S06-6`) when working on that issue.
 
 ### 2. Install dependencies
 
@@ -120,7 +120,13 @@ Never commit the real `.env` file or share production secrets.
 docker compose up -d
 ```
 
-Wait until the PostgreSQL container is healthy before running database commands. Ensure the base MamaMed database schema has been created using the database setup resources for this project.
+Wait until the PostgreSQL container is healthy. From Git Bash, apply the base schema to the default development database:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/schema/schema.sql
+```
+
+If your `.env` uses another database name, replace `mamamed_db` accordingly.
 
 ### 5. Prepare calendar and reminder database features
 
@@ -192,7 +198,7 @@ Allowed contact levels: `PHONE_CALL`, `SMS`, `WHATSAPP`, and `IN_PERSON`.
 
 Active consent is checked before reminder processing and before recording a contact attempt. Follow-up records and attempts are restricted to the authenticated user's clinic. Reminder processing records a simulated `sent` result; it does not contact an SMS or WhatsApp provider.
 
-Request and response details can also be reviewed in the relevant route and service files.
+Complete request examples, role requirements, response envelopes, and common errors are documented in [API Reference](docs/API.md).
 
 ## Automated tests
 
@@ -202,7 +208,14 @@ Run the automated test suite:
 npm test
 ```
 
-**Latest local test run (23 December 2026):** 25 tests passed, 0 failed. This includes the authentication, model loading, mother registration, calendar, reminder, and missed-visit follow-up tests. Endpoint verification against the local development database is a separate manual check and remains to be completed.
+The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). Create it and apply the schema before testing:
+
+```bash
+docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE mamamed_test;"
+docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
+```
+
+In Git Bash, run `export DB_NAME=mamamed_test`, then `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The GitHub Actions checks for Node.js 22 and 24, including the dependency audit, also passed for the preceding commit; they are rerun when this documentation update is pushed.
 
 Tests use synthetic data and must not use real patient information.
 
@@ -219,6 +232,8 @@ Tests use synthetic data and must not use real patient information.
 ## Project documentation
 
 - [Project Definition Document](docs/resources/Project-definition-document/MamaMed-Prenatal-Companion.md)
+- [API Reference](docs/API.md)
+- [Backend API Audit — Phase 2](docs/API-AUDIT.md)
 - [Documentation index](docs/README.md)
 - [Sprint 6 — Mother registration and consent PR #46](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/46)
 - [Sprint 6 — Visit calendar and management PR #47](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/47)

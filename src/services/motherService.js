@@ -342,6 +342,8 @@ export const updateMother = async (motherId, clinicId, data, authenticatedUser) 
             throw createError('Mother record not found.', 404);
         }
 
+        if (mother.status !== 'ACTIVE') throw createError('Archived mother records cannot be edited.', 409);
+
         const oldValue = {};
         const newValue = {};
 
