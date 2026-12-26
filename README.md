@@ -27,7 +27,7 @@ The current backend work includes:
 - Clinic-scoped identification of overdue visits and follow-up attempt tracking.
 - Audit records for important changes.
 
-Administrative configuration and final MVP verification remain tracked separately in the project issues. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
+The backend implementation and automated MVP verification are complete for the current scope. Version 2 features described in the project document—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
 
 ## User roles
 
