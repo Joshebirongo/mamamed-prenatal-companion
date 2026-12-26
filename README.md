@@ -153,7 +153,7 @@ Or standard mode:
 npm start
 ```
 
-The API listens on port `3000` by default.
+The API listens on port `3000` by default. Set `API_PORT` in `.env` to use another port (for example, `API_PORT=7599`). `PORT` is accepted as a fallback.
 
 ### 7. Check the API
 
