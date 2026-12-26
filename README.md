@@ -120,7 +120,13 @@ Never commit the real `.env` file or share production secrets.
 docker compose up -d
 ```
 
-Wait until the PostgreSQL container is healthy before running database commands. Ensure the base MamaMed database schema has been created using the database setup resources for this project.
+Wait until the PostgreSQL container is healthy. From Git Bash, apply the base schema to the default development database:
+
+```bash
+docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/schema/schema.sql
+```
+
+If your `.env` uses another database name, replace `mamamed_db` accordingly.
 
 ### 5. Prepare calendar and reminder database features
 
@@ -202,7 +208,14 @@ Run the automated test suite:
 npm test
 ```
 
-The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). The test helper refuses to truncate a database with any other name. Run `npm test` after configuring the test database. The integration suite includes regression coverage for invalid input, account state, archived records, date boundaries, and mandatory password changes. Record the actual result of the current branch's test run before merging.
+The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). Create it and apply the schema before testing:
+
+```bash
+docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE mamamed_test;"
+docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
+```
+
+In Git Bash, run `export DB_NAME=mamamed_test`, then `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. Record the actual result from the test run before merging.
 
 Tests use synthetic data and must not use real patient information.
 

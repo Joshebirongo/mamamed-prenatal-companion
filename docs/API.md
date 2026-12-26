@@ -14,7 +14,19 @@ Tokens expire after eight hours. Each authenticated request checks the current d
 Clinic scope always comes from the authenticated account.
 
 ## Response format
-Success uses `{"status":"success","data":...}`. Errors use `{"status":"error","message":"..."}`. Malformed JSON and unknown routes return JSON 400 and 404. Internal stack traces and SQL errors are not exposed.
+Most successful resource responses use `{"status":"success","data":...}`; login and password-change responses also include their authentication fields at the top level. Errors use `{"status":"error","message":"..."}`. Malformed JSON and unknown routes return JSON 400 and 404. Internal stack traces and SQL errors are not exposed.
+
+Example resource response:
+```json
+{"status":"success","data":[]}
+```
+
+Example error response:
+```json
+{"status":"error","message":"The id parameter must be a valid numeric identifier."}
+```
+
+Login returns `status`, `message`, and `data` containing the JWT and user summary. Password change returns `status`, `message`, `token`, and `user` at the top level. Never copy a real token into documentation or issue comments.
 
 ## Public and authentication endpoints
 - `GET /health` — 200 API process health.
@@ -48,7 +60,24 @@ Success uses `{"status":"success","data":...}`. Errors use `{"status":"error","m
   Outcomes: CONTACTED, NO_ANSWER, RESCHEDULED, REFERRED, DECLINED, RESOLVED. Levels: PHONE_CALL, SMS, WHATSAPP, IN_PERSON. Note max 2,000 characters.
 
 ## Setup and tests
-Copy `.env.example` to `.env`; configure DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, DB_PORT, POSTGRES_ADMIN_PASSWORD and a private JWT_SECRET. Never commit .env or publish secrets. Start PostgreSQL with `docker compose up -d`, create the base schema, then run `npm install`, `npm run seed:calendar`, `npm run db:migrate-reminders`. Integration tests use synthetic data and require a dedicated database name ending in `_test` (e.g. `mamamed_test`); the test helper refuses to truncate any other database. Run `npm test`.
+Copy `.env.example` to `.env`; configure DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, DB_PORT, POSTGRES_ADMIN_PASSWORD and a private JWT_SECRET. With the supplied Compose file, the PostgreSQL service is named `postgres` and is exposed on host port 5433 by default. Never commit `.env` or publish secrets.
+
+From Git Bash at the repository root, start PostgreSQL and apply the schema to the development database:
+```bash
+docker compose up -d
+docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/schema/schema.sql
+npm install
+npm run seed:calendar
+npm run db:migrate-reminders
+```
+If your `.env` uses a different database name, replace `mamamed_db` in the command. Do not apply schema setup to a database containing real data.
+
+For integration tests, create a separate test database and apply the schema to it:
+```bash
+docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE mamamed_test;"
+docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
+```
+In Git Bash, set `export DB_NAME=mamamed_test` before running `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, use `$env:DB_NAME = "mamamed_test"`. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. Tests use synthetic data only.
 
 ## Known limitations
 - Reminder delivery is simulated; no SMS/WhatsApp provider is connected.
