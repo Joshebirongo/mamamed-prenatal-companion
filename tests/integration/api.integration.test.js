@@ -318,12 +318,12 @@ test('transaction rollback leaves no partial mother/consent when calendar genera
 test('BUG 1: invalid numeric route parameters return JSON 400 without stack traces', async () => {
   await resetDatabase(); const base = await seedBase();
   const res = await request(app).get('/api/mothers/abc').set('Authorization', auth(base.tokens.hwA));
-  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\\/json/);
+  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\/json/);
   assert.equal(JSON.stringify(res.body).includes('node_modules'), false);
 });
 test('BUG 2: malformed JSON returns JSON 400 without HTML stack trace', async () => {
   const res = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{bad');
-  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\\/json/);
+  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\/json/);
   assert.equal(res.body.message, 'Invalid JSON request body.');
 });
 test('BUG 3: numeric login email is rejected with 400', async () => {

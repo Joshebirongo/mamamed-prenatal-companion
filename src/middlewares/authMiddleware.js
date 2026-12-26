@@ -10,8 +10,8 @@ export const authenticate = async (req, res, next) => {
     const user = await User.findByPk(decoded.id, { include: [{ model: Role, as: 'role', attributes: ['id', 'name'] }] });
     if (!user) return res.status(401).json({ status: 'error', message: 'Invalid or expired authentication token.' });
     if (!user.is_active) return res.status(403).json({ status: 'error', message: 'This account is inactive.' });
-    if (user.locked_until && new Date(user.locked_until) > new Date()) return res.status(423).json({ status: 'error', message: 'Account temporarily locked. Try again later.' });
     const changePasswordRequest = req.method === 'POST' && req.originalUrl.split('?')[0] === '/api/auth/change-password';
+    if (user.locked_until && new Date(user.locked_until) > new Date() && !changePasswordRequest) return res.status(423).json({ status: 'error', message: 'Account temporarily locked. Try again later.' });
     if (user.must_change_password && !changePasswordRequest) {
       return res.status(403).json({ status: 'error', message: 'You must change your password before accessing this resource.' });
     }

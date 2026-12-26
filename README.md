@@ -202,7 +202,7 @@ Run the automated test suite:
 npm test
 ```
 
-The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). The test helper refuses to truncate a database with any other name. Run `npm test` after configuring the test database. The Phase 2 baseline was 33 passing tests and 8 pending regression specifications; those eight regression specifications are now executable tests. Record the actual result of the current branch's test run before merging.
+The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). The test helper refuses to truncate a database with any other name. Run `npm test` after configuring the test database. The integration suite includes regression coverage for invalid input, account state, archived records, date boundaries, and mandatory password changes. Record the actual result of the current branch's test run before merging.
 
 Tests use synthetic data and must not use real patient information.
 
