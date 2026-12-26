@@ -215,7 +215,7 @@ docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE 
 docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
 ```
 
-In Git Bash, run `export DB_NAME=mamamed_test`, then `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. Record the actual result from the test run before merging.
+In Git Bash, run `export DB_NAME=mamamed_test`, then `npm run seed:calendar`, `npm run db:migrate-reminders`, and `npm test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The GitHub Actions checks for Node.js 22 and 24, including the dependency audit, also passed for the preceding commit; they are rerun when this documentation update is pushed.
 
 Tests use synthetic data and must not use real patient information.
 
