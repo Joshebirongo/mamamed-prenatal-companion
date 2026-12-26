@@ -1,4 +1,4 @@
-﻿name: Backend CI (Node/Express API)
+name: Backend CI (Node/Express API)
 
 on:
   push:
@@ -55,9 +55,11 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+        working-directory: backend
 
       - name: Apply database schema
         run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d mamamed_test -f docs/resources/schema/schema.sql
@@ -66,21 +68,27 @@ jobs:
 
       - name: Seed calendar rules
         run: npm run seed:calendar
+        working-directory: backend
 
       - name: Seed calendar rules (repeat to verify idempotency)
         run: npm run seed:calendar
+        working-directory: backend
 
       - name: Run reminder migration
         run: npm run db:migrate-reminders
+        working-directory: backend
 
       - name: Run reminder migration (repeat to verify idempotency)
         run: npm run db:migrate-reminders
+        working-directory: backend
 
       - name: Run tests
         run: npm test
+        working-directory: backend
 
       - name: Run tests with coverage report
         run: node --test --experimental-test-coverage tests/**/*.test.js
+        working-directory: backend
 
   audit:
     name: Backend dependency audit (npm, high+)
@@ -98,6 +106,8 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        working-directory: backend
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
+        working-directory: backend
