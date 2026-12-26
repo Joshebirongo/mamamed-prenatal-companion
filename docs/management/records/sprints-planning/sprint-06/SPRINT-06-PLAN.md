@@ -72,14 +72,42 @@ A testable backend MVP for staff access, mother registration and consent, visit 
 
 **Planning Note:** If time becomes constrained, unfinished work must be reported accurately rather than marked complete.
 
+## 9. Delivery Status (as of 2026-12-27)
+
+The Sprint 06 backlog has been implemented and all scoped GitHub issues are closed. The planned timebox remains 2026-12-22 to 2026-12-29; this status is recorded before the planned end date.
+
+| Issue | Deliverable | GitHub status | Evidence |
+|---|---|---|---|
+| #39 | Sprint 5 carry-over coordination and MVP backend delivery | Closed | Parent delivery issue closed on 2026-12-22. |
+| #40 | Authentication and clinic-level authorization | Closed | Authentication implementation PR #38 merged; Sprint 06 issue closed on 2026-12-22. |
+| #41 | Mother registration and consent | Closed | PR #46 merged on 2026-12-22. |
+| #42 | Visit calendar and visit management | Closed | PR #47 merged on 2026-12-23. |
+| #43 | Reminder scheduling and missed-visit follow-up | Closed | PR #55 merged on 2026-12-23. |
+| #44 | Backend tests, API documentation, and MVP verification | Closed | PR #58 merged on 2026-12-26. |
+| #45 | Sprint records and Sprint 06 planning documentation | Closed | PR #45 merged on 2026-12-22. |
+
+**Verification evidence:** On 2026-12-27, the local test suite completed with 42 tests passed and 0 failed against the isolated PostgreSQL database `mamamed_test`. GitHub Actions completed successfully on the merged `main` commit `37d08ee`, including Node.js 22, Node.js 24, and the high-severity dependency audit.
+
+**Configuration correction included with this record:** the API server now reads `API_PORT` first, then `PORT`, and defaults to `3000`. This matches the `API_PORT` setting already used in the local environment.
+
+## 10. Remaining Limitations (not Sprint 06 blockers)
+
+- SMS and WhatsApp delivery remains simulated; no external messaging provider is connected.
+- No frontend is included yet.
+- CORS must be configured with an explicit frontend origin before browser integration.
+- `/health` reports API process health only; it does not confirm database readiness.
+- List endpoints do not yet provide pagination.
+- Calendar rules require review by qualified local health professionals before real-world clinical use.
+- The MVP has not been described as production-deployed or clinically validated.
+
 ## Document Control
 
 | Field | Description |
 |---|---|
 | Document Code | PLN-SPR-006 |
-| Version | 1.0 |
+| Version | 1.1 – Delivery status update |
 | Project | MamaMed Prenatal Companion |
 | Prepared By | Jonathan Shebirongo |
-| Last Updated | 2026-12-22 |
+| Last Updated | 2026-12-27 |
 
 **End of Document**

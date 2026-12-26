@@ -1,6 +1,6 @@
 # MamaMed API Reference
 
-Local base URL: `http://localhost:3000`. JSON is used for request and response bodies. Protected routes require `Authorization: Bearer <JWT>`.
+Default local base URL: `http://localhost:3000` (configurable with `API_PORT` in `.env`; `PORT` is also accepted as a fallback). JSON is used for request and response bodies. Protected routes require `Authorization: Bearer <JWT>`.
 
 ## Authentication and roles
 Tokens expire after eight hours. Each authenticated request checks the current database user: inactive and locked accounts are rejected immediately. If `must_change_password` is true, only `POST /api/auth/change-password` is allowed.
