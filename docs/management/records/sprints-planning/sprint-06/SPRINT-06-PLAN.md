@@ -72,18 +72,6 @@ A testable backend MVP for staff access, mother registration and consent, visit 
 
 **Planning Note:** If time becomes constrained, unfinished work must be reported accurately rather than marked complete.
 
-## Document Control
-
-| Field | Description |
-|---|---|
-| Document Code | PLN-SPR-006 |
-| Version | 1.0 |
-| Project | MamaMed Prenatal Companion |
-| Prepared By | Jonathan Shebirongo |
-| Last Updated | 2026-12-22 |
-
-**End of Document**
-
 ## 9. Delivery Status (as of 2026-12-27)
 
 The Sprint 06 backlog has been implemented and all scoped GitHub issues are closed. The planned timebox remains 2026-12-22 to 2026-12-29; this status is recorded before the planned end date.
@@ -102,7 +90,7 @@ The Sprint 06 backlog has been implemented and all scoped GitHub issues are clos
 
 **Configuration correction included with this record:** the API server now reads `API_PORT` first, then `PORT`, and defaults to `3000`. This matches the `API_PORT` setting already used in the local environment.
 
-## 10. Remaining limitations (not Sprint 06 blockers)
+## 10. Remaining Limitations (not Sprint 06 blockers)
 
 - SMS and WhatsApp delivery remains simulated; no external messaging provider is connected.
 - No frontend is included yet.
@@ -112,10 +100,14 @@ The Sprint 06 backlog has been implemented and all scoped GitHub issues are clos
 - Calendar rules require review by qualified local health professionals before real-world clinical use.
 - The MVP has not been described as production-deployed or clinically validated.
 
-## Document Control Update
+## Document Control
 
 | Field | Description |
 |---|---|
+| Document Code | PLN-SPR-006 |
 | Version | 1.1 – Delivery status update |
+| Project | MamaMed Prenatal Companion |
+| Prepared By | Jonathan Shebirongo |
 | Last Updated | 2026-12-27 |
 
+**End of Document**
