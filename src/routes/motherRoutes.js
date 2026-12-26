@@ -11,6 +11,7 @@ import {
   authenticate,
   authorize,
   authorizeClinic,
+  validateNumericId,
 } from '../middlewares/authMiddleware.js';
 import { Mother } from '../models/index.js';
 import { addChildBirth } from '../services/motherService.js';
@@ -36,11 +37,12 @@ router.post('/', authorize(...healthWorkerOnly), createMother);
 
 // Health workers and clinic managers can read records from their own clinic.
 router.get('/', listMothers);
-router.get('/:id', authorizeMotherClinic, showMother);
+router.get('/:id', validateNumericId('id'), authorizeMotherClinic, showMother);
 
 // Only health workers can edit records or withdraw consent.
 router.put(
   '/:id',
+  validateNumericId('id'),
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
   editMother
@@ -48,6 +50,7 @@ router.put(
 
 router.post(
   '/:id/consent/withdraw',
+  validateNumericId('id'),
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
   withdrawConsent
@@ -55,6 +58,7 @@ router.post(
 
 router.post(
   '/:id/children',
+  validateNumericId('id'),
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
   async (req, res) => {
@@ -71,10 +75,8 @@ router.post(
         data: result,
       });
     } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        status: 'error',
-        message: error.message,
-      });
+      const statusCode = error.statusCode || 500;
+      return res.status(statusCode).json({ status: 'error', message: statusCode < 500 ? error.message : 'An unexpected error occurred.' });
     }
   }
 );

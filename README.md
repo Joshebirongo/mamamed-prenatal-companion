@@ -85,10 +85,10 @@ Mothers are beneficiaries of the service and do not need an application login in
 ```bash
 git clone https://github.com/Joshebirongo/mamamed-prenatal-companion.git
 cd mamamed-prenatal-companion
-git checkout MPC-S06-5
+git checkout main
 ```
 
-The branch above contains the reminder processing and missed-visit follow-up implementation for issue #43. Use the repository's `main` branch for the latest merged version.
+Use `main` for the latest merged backend. Switch to the issue-specific branch (for example, `MPC-S06-6`) when working on that issue.
 
 ### 2. Install dependencies
 
@@ -192,7 +192,7 @@ Allowed contact levels: `PHONE_CALL`, `SMS`, `WHATSAPP`, and `IN_PERSON`.
 
 Active consent is checked before reminder processing and before recording a contact attempt. Follow-up records and attempts are restricted to the authenticated user's clinic. Reminder processing records a simulated `sent` result; it does not contact an SMS or WhatsApp provider.
 
-Request and response details can also be reviewed in the relevant route and service files.
+Complete request examples, role requirements, response envelopes, and common errors are documented in [API Reference](docs/API.md).
 
 ## Automated tests
 
@@ -202,7 +202,7 @@ Run the automated test suite:
 npm test
 ```
 
-**Latest local test run (23 December 2026):** 25 tests passed, 0 failed. This includes the authentication, model loading, mother registration, calendar, reminder, and missed-visit follow-up tests. Endpoint verification against the local development database is a separate manual check and remains to be completed.
+The integration suite requires a dedicated PostgreSQL database whose name ends in `_test` (for example, `mamamed_test`). The test helper refuses to truncate a database with any other name. Run `npm test` after configuring the test database. The Phase 2 baseline was 33 passing tests and 8 pending regression specifications; those eight regression specifications are now executable tests. Record the actual result of the current branch's test run before merging.
 
 Tests use synthetic data and must not use real patient information.
 
@@ -219,6 +219,8 @@ Tests use synthetic data and must not use real patient information.
 ## Project documentation
 
 - [Project Definition Document](docs/resources/Project-definition-document/MamaMed-Prenatal-Companion.md)
+- [API Reference](docs/API.md)
+- [Backend API Audit — Phase 2](docs/API-AUDIT.md)
 - [Documentation index](docs/README.md)
 - [Sprint 6 — Mother registration and consent PR #46](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/46)
 - [Sprint 6 — Visit calendar and management PR #47](https://github.com/Joshebirongo/mamamed-prenatal-companion/pull/47)

@@ -315,12 +315,69 @@ test('transaction rollback leaves no partial mother/consent when calendar genera
   assert.equal(await AuditLog.count(), 0);
 });
 
-// Known bugs: expected behaviour tests marked todo (visible without breaking CI).
-test.todo('BUG 1: GET /api/mothers/abc returns JSON 400/404 without internal stack traces');
-test.todo('BUG 2: malformed JSON returns JSON 400 without HTML stack trace');
-test.todo('BUG 3: login with numeric email returns 400 instead of 500 email.trim is not a function');
-test.todo('BUG 4: postpone to 2027-02-31 returns 400 instead of 500 database error');
-test.todo('BUG 5: deactivated user token is rejected immediately instead of reading mother records for 8 hours');
-test.todo('BUG 6: archived mother cannot be edited and her visits cannot be postponed');
-test.todo('BUG 7: POST /api/mothers/:id/children rejects birth date older than 24 months (2001-01-01)');
-test.todo('BUG 8: postponing twice preserves the first original_date');
+test('BUG 1: invalid numeric route parameters return JSON 400 without stack traces', async () => {
+  await resetDatabase(); const base = await seedBase();
+  const res = await request(app).get('/api/mothers/abc').set('Authorization', auth(base.tokens.hwA));
+  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\\/json/);
+  assert.equal(JSON.stringify(res.body).includes('node_modules'), false);
+});
+test('BUG 2: malformed JSON returns JSON 400 without HTML stack trace', async () => {
+  const res = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{bad');
+  assert.equal(res.status, 400); assert.match(res.headers['content-type'], /application\\/json/);
+  assert.equal(res.body.message, 'Invalid JSON request body.');
+});
+test('BUG 3: numeric login email is rejected with 400', async () => {
+  const res = await request(app).post('/api/auth/login').send({ email: 123, password: 'Password123!' });
+  assert.equal(res.status, 400);
+});
+test('BUG 4: impossible postpone date is rejected with 400', async () => {
+  await resetDatabase(); await ensureCalendarRules(); const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const visits = await request(app).get(`/api/visits/mother/${created.mother.id}`).set('Authorization', auth(base.tokens.hwA));
+  const res = await request(app).post(`/api/visits/${visits.body.data[0].id}/postpone`).set('Authorization', auth(base.tokens.hwA)).send({ new_date: '2027-02-31' });
+  assert.equal(res.status, 400); assert.equal(JSON.stringify(res.body).includes('invalid input syntax'), false);
+});
+test('BUG 5: deactivated users are rejected immediately with an existing token', async () => {
+  await resetDatabase(); const base = await seedBase();
+  await User.update({ is_active: false }, { where: { id: base.users.hwA.id } });
+  const res = await request(app).get('/api/mothers').set('Authorization', auth(base.tokens.hwA));
+  assert.equal(res.status, 403); assert.equal(res.body.message, 'This account is inactive.');
+});
+test('BUG 6: archived mothers cannot be edited or have visits postponed', async () => {
+  await resetDatabase(); await ensureCalendarRules(); const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const visits = await request(app).get(`/api/visits/mother/${created.mother.id}`).set('Authorization', auth(base.tokens.hwA));
+  const visitId = visits.body.data[0].id;
+  const withdrawal = await request(app).post(`/api/mothers/${created.mother.id}/consent/withdraw`).set('Authorization', auth(base.tokens.hwA));
+  assert.equal(withdrawal.status, 200);
+  const edit = await request(app).put(`/api/mothers/${created.mother.id}`).set('Authorization', auth(base.tokens.hwA)).send({ full_name: 'Blocked Update' });
+  assert.equal(edit.status, 409);
+  const postpone = await request(app).post(`/api/visits/${visitId}/postpone`).set('Authorization', auth(base.tokens.hwA)).send({ new_date: futureDate(120) });
+  assert.equal(postpone.status, 409);
+});
+test('BUG 7: child birth date older than 24 months is rejected', async () => {
+  await resetDatabase(); await ensureCalendarRules(); const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const res = await request(app).post(`/api/mothers/${created.mother.id}/children`).set('Authorization', auth(base.tokens.hwA)).send({ birth_date: '2001-01-01' });
+  assert.equal(res.status, 400);
+});
+test('BUG 8: repeated postponement preserves the first original date', async () => {
+  await resetDatabase(); await ensureCalendarRules(); const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const visits = await request(app).get(`/api/visits/mother/${created.mother.id}`).set('Authorization', auth(base.tokens.hwA));
+  const visitId = visits.body.data[0].id; const originalDate = visits.body.data[0].scheduled_date;
+  const first = await request(app).post(`/api/visits/${visitId}/postpone`).set('Authorization', auth(base.tokens.hwA)).send({ new_date: futureDate(120) });
+  assert.equal(first.status, 200);
+  const second = await request(app).post(`/api/visits/${visitId}/postpone`).set('Authorization', auth(base.tokens.hwA)).send({ new_date: futureDate(150) });
+  assert.equal(second.status, 200); assert.equal(second.body.data.original_date, originalDate);
+});
+test('mandatory password change blocks protected routes but allows password change', async () => {
+  await resetDatabase(); const base = await seedBase();
+  await User.update({ must_change_password: true }, { where: { id: base.users.hwA.id } });
+  const blocked = await request(app).get('/api/mothers').set('Authorization', auth(base.tokens.hwA));
+  assert.equal(blocked.status, 403);
+  const changed = await request(app).post('/api/auth/change-password').set('Authorization', auth(base.tokens.hwA)).send({ currentPassword: base.password, newPassword: 'ChangedPassword123!' });
+  assert.equal(changed.status, 200);
+  const allowed = await request(app).get('/api/mothers').set('Authorization', auth(changed.body.token));
+  assert.equal(allowed.status, 200);
+});
