@@ -21,7 +21,7 @@ export default function LoginPage() {
     catch (err) { setError(getErrorMessage(err)); } finally { setBusy(false); }
   };
   return <main className="auth-page"><div className="auth-top-controls"><button className="icon-button" onClick={() => setLanguage(language === 'en' ? 'fr' : 'en')}>{language === 'en' ? 'FR' : 'EN'}</button><button className="icon-button" onClick={toggleTheme}>{theme === 'dark' ? '☀' : '☾'}</button></div>
-    <section className="auth-card"><div className="brand-mark"><Baby size={27}/></div><p className="eyebrow">MAMAMED · MATERNAL CARE</p><h1>{t('signIn')}</h1><p className="muted">{t('tagline')}</p>
+    <section className="auth-card"><div className="brand-mark"><Baby size={27}/></div><p className="eyebrow">MAMAMED · {t('tagline')}</p><h1>{t('signIn')}</h1><p className="muted">{t('tagline')}</p>
       <form onSubmit={submit} className="form-stack"><label>{t('email')}<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@clinic.org"/></label>
         <label>{t('password')}<span className="password-wrap"><input type={showPassword?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className="password-toggle" onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></span></label>
         {error&&<div className="alert-error" role="alert">{error}</div>}<button className="button-primary w-full" disabled={busy}>{busy?t('loading'):t('login')}</button>
