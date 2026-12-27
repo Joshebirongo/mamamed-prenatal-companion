@@ -4,7 +4,7 @@ A maternal and child health follow-up web application for expecting mothers and 
 
 MamaMed is designed for an initial pilot with partner clinics in the Democratic Republic of the Congo (DRC). It helps health workers organize maternal and child follow-up from pregnancy through the child's first two years.
 
-> **Project status:** Academic MVP under development. The repository is organized as a backend API, a frontend workspace, and project documentation. The backend MVP is implemented; the frontend workspace is ready for development. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
+> **Project status:** Academic MVP under development. The repository is organized as a backend API, a frontend workspace, and project documentation. The backend MVP is implemented, and the React frontend now includes staff authentication, clinic workflows, English/French language switching, and dark/light themes. SMS and WhatsApp delivery is simulated; the application is not a medical diagnosis tool and does not replace care from qualified health professionals.
 
 ## The problem
 
@@ -48,6 +48,7 @@ Mothers are beneficiaries of the service and do not need an application login in
 - **Authentication:** JSON Web Tokens (JWT)
 - **Password hashing:** bcrypt
 - **Local database environment:** Docker Compose
+- **Frontend:** React, Vite, Tailwind CSS, React Router, Axios
 - **Automated tests:** Node.js built-in test runner
 
 ## Repository structure
@@ -60,7 +61,7 @@ Mothers are beneficiaries of the service and do not need an application login in
 │   ├── package.json
 │   ├── package-lock.json
 │   └── Dockerfile
-├── frontend/             # React application workspace
+├── frontend/             # React + Vite web application
 ├── docs/                 # Project, API, design and sprint documentation
 ├── .env.example          # Local environment template (kept at repository root)
 ├── docker-compose.yml    # Local PostgreSQL service
@@ -155,6 +156,10 @@ The API reads the root `.env` file when run from the backend workspace and liste
 
 - Health check: `GET http://localhost:3000/health`
 - API welcome: `GET http://localhost:3000/api/`
+
+## Frontend
+
+The web client is in `frontend/`. Start it with `npm --prefix frontend install` and `npm --prefix frontend run dev`. Configure `VITE_API_URL` in `frontend/.env` (for example, `http://localhost:7599/api`) and set `FRONTEND_URL=http://localhost:5173` in the repository-root `.env` so the API accepts browser requests from the local client. The interface supports English/French and dark/light appearance. See [frontend setup and implemented features](frontend/README.md).
 
 ## Main API endpoints
 
