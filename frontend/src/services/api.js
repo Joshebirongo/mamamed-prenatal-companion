@@ -6,4 +6,13 @@ const api = axios.create({
   timeout: 15000,
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('mamamed-token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+export const getErrorMessage = (error) =>
+  error?.response?.data?.message || error?.message || 'Request failed. Please try again.';
+
 export default api;
