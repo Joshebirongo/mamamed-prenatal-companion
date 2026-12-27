@@ -1,17 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import {useState} from 'react';
+import {Outlet} from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
-
-export default function AppShell() {
-  return (
-    <div className="min-h-screen bg-[#f6f8fb] text-slate-800">
-      <Sidebar />
-      <div className="min-h-screen lg:pl-[260px]">
-        <Topbar />
-        <main className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-6 sm:px-6 lg:px-9 lg:pt-8">
-          <Outlet />
-        </main>
-      </div>
-    </div>
-  );
-}
+export default function AppShell(){const [menuOpen,setMenuOpen]=useState(false);return <div className="app-shell"><Sidebar open={menuOpen} onClose={()=>setMenuOpen(false)}/>{menuOpen&&<button className="mobile-scrim" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}<div className="app-main"><Topbar onMenu={()=>setMenuOpen(v=>!v)}/><main className="content-wrap"><Outlet/></main></div></div>;}
