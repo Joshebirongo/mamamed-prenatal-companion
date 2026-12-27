@@ -1,32 +1,22 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import {Navigate,Route,Routes} from 'react-router-dom';
 import AppShell from './components/layout/AppShell.jsx';
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
+import MothersPage from './pages/MothersPage.jsx';
+import MotherFormPage from './pages/MotherFormPage.jsx';
+import MotherDetailPage from './pages/MotherDetailPage.jsx';
+import VisitsPage from './pages/VisitsPage.jsx';
+import FollowUpsPage from './pages/FollowUpsPage.jsx';
+import RemindersPage from './pages/RemindersPage.jsx';
+import AdminNoticePage from './pages/AdminNoticePage.jsx';
 
-function ComingSoon({ title }) {
-  return (
-    <div className="surface-card flex min-h-64 flex-col items-center justify-center p-10 text-center">
-      <span className="mb-3 rounded-2xl bg-teal-50 p-3 text-teal-700">MamaMed</span>
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <p className="mt-2 max-w-md text-sm text-slate-500">
-        This workspace is being prepared. It will be connected to the MamaMed API as we build the frontend modules.
-      </p>
-    </div>
-  );
-}
-
-export default function App() {
-  return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/mothers" element={<ComingSoon title="Mother records" />} />
-        <Route path="/visits" element={<ComingSoon title="Visit calendar" />} />
-        <Route path="/follow-ups" element={<ComingSoon title="Missed-visit follow-ups" />} />
-        <Route path="/reminders" element={<ComingSoon title="Reminder activity" />} />
-        <Route path="/team" element={<ComingSoon title="Clinic team" />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Route>
-    </Routes>
-  );
-}
+export default function App(){return <Routes>
+ <Route path="/login" element={<LoginPage/>}/><Route path="/change-password" element={<ChangePasswordPage/>}/>
+ <Route element={<ProtectedRoute roles={['HEALTH_WORKER','CLINIC_MANAGER']}/>}>
+  <Route element={<AppShell/>}><Route index element={<Navigate to="/dashboard" replace/>}/><Route path="/dashboard" element={<DashboardPage/>}/><Route path="/mothers" element={<MothersPage/>}/><Route path="/mothers/new" element={<ProtectedRoute roles={['HEALTH_WORKER']}/>}/><Route path="/mothers/:id" element={<MotherDetailPage/>}/><Route path="/visits" element={<VisitsPage/>}/><Route path="/follow-ups" element={<FollowUpsPage/>}/><Route path="/reminders" element={<RemindersPage/>}/></Route>
+ </Route>
+ <Route element={<ProtectedRoute/>}><Route path="/admin-access" element={<AdminNoticePage/>}/></Route>
+ <Route path="*" element={<Navigate to="/" replace/>}/>
+</Routes>;}
