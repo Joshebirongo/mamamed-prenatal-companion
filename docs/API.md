@@ -85,5 +85,5 @@ In Git Bash, set `export DB_NAME=mamamed_test` before running `npm --prefix back
 - Calendar rules need local clinical validation before real-world use.
 - List endpoints do not yet provide pagination.
 - `/health` reports process health, not database readiness.
-- CORS and production deployment policy must be configured before browser frontend integration.
+- Browser requests are allowed only from the origin(s) configured in the root `.env` variable `FRONTEND_URL` (comma-separated when multiple origins are required). Configure the deployed frontend origin and restart the API before deployment.
 - Use synthetic data only in development and tests.
