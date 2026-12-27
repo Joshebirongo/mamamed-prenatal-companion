@@ -1,43 +1,19 @@
-import { ArrowUpRight, CalendarDays, Clock3, Plus, Sparkles } from 'lucide-react';
-import StatCard from '../components/common/StatCard.jsx';
-import UpcomingVisits from '../components/tables/UpcomingVisits.jsx';
-import { dashboardStats, upcomingVisits } from '../data/dashboard.js';
+import {useEffect,useState} from 'react';
+import {Activity,ArrowUpRight,CalendarDays,Clock3,HeartPulse,Users,RefreshCw} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import api,{getErrorMessage} from '../services/api.js';
+import {usePreferences} from '../context/PreferencesContext.jsx';
 
-export default function DashboardPage() {
-  return (
-    <div className="space-y-7">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.13em] text-teal-700"><Sparkles size={12} /> {new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</div><h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[30px]">Your clinic at a glance</h1><p className="mt-1.5 text-sm text-slate-500">A clearer view of care, visits and follow-ups.</p></div>
-        <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-lg shadow-teal-900/10 transition hover:bg-teal-800"><Plus size={17} /> Register a mother</button>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {dashboardStats.map((item, index) => <StatCard key={item.label} item={item} index={index} />)}
-      </section>
-
-      <section className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
-        <div className="surface-card overflow-hidden bg-gradient-to-br from-[#0d625d] to-[#124c58] p-6 text-white sm:p-7">
-          <div className="flex items-start justify-between"><div><span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-teal-50">Care overview</span><h2 className="mt-4 max-w-sm text-xl font-semibold leading-7 sm:text-2xl">Every visit is a chance to make a difference.</h2><p className="mt-2 max-w-md text-sm leading-6 text-teal-50/75">Keep track of the mothers who need attention and help every family stay connected to care.</p></div><div className="hidden rounded-2xl bg-white/10 p-3 sm:block"><HeartMark /></div></div>
-          <div className="mt-7 flex flex-wrap items-center gap-5"><div><p className="text-3xl font-bold">86%</p><p className="mt-1 text-[11px] text-teal-50/70">Visit attendance this month</p></div><div className="h-10 w-px bg-white/20" /><div><p className="text-3xl font-bold">34</p><p className="mt-1 text-[11px] text-teal-50/70">Mothers due this week</p></div><button className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-white/90 hover:text-white">View insights <ArrowUpRight size={14} /></button></div>
-          <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[86%] rounded-full bg-[#9de2d2]" /></div>
-        </div>
-
-        <div className="surface-card p-6">
-          <div className="flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">Today’s focus</h2><p className="mt-1 text-xs text-slate-400">A few things to keep in view</p></div><span className="rounded-xl bg-amber-50 p-2.5 text-amber-700"><Clock3 size={18} /></span></div>
-          <div className="mt-5 space-y-4">
-            <div className="flex gap-3"><span className="mt-0.5 h-2 w-2 rounded-full bg-amber-400" /><div className="flex-1"><p className="text-sm font-semibold text-slate-800">3 missed visits need follow-up</p><p className="mt-1 text-xs leading-5 text-slate-400">Review the follow-up list and record contact attempts.</p></div><ArrowUpRight size={15} className="text-slate-300" /></div>
-            <div className="flex gap-3"><span className="mt-0.5 h-2 w-2 rounded-full bg-teal-500" /><div className="flex-1"><p className="text-sm font-semibold text-slate-800">18 visits scheduled today</p><p className="mt-1 text-xs leading-5 text-slate-400">6 visits have already been completed.</p></div><ArrowUpRight size={15} className="text-slate-300" /></div>
-            <div className="flex gap-3"><span className="mt-0.5 h-2 w-2 rounded-full bg-blue-500" /><div className="flex-1"><p className="text-sm font-semibold text-slate-800">Reminder check-in</p><p className="mt-1 text-xs leading-5 text-slate-400">Review the latest reminder processing activity.</p></div><ArrowUpRight size={15} className="text-slate-300" /></div>
-          </div>
-        </div>
-      </section>
-
-      <UpcomingVisits visits={upcomingVisits} />
-      <p className="text-center text-[11px] text-slate-400">MamaMed helps clinics keep maternal and newborn care connected.</p>
-    </div>
-  );
-}
-
-function HeartMark() {
-  return <div className="grid h-12 w-12 place-items-center rounded-xl border border-white/15 text-2xl">♡</div>;
+export default function DashboardPage(){
+ const {t,language}=usePreferences();const [mothers,setMothers]=useState([]);const [followUps,setFollowUps]=useState([]);const [visits,setVisits]=useState([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const load=async()=>{setLoading(true);setError('');try{const [mr,fr]=await Promise.all([api.get('/mothers'),api.get('/visits/follow-ups')]);const motherRows=mr.data.data||[];setMothers(motherRows);setFollowUps(fr.data.data||[]);const calendars=await Promise.allSettled(motherRows.slice(0,30).map(m=>api.get(`/visits/mother/${m.id}`)));const all=calendars.filter(x=>x.status==='fulfilled').flatMap(x=>x.value.data.data||[]);setVisits(all.filter(v=>['PLANNED','POSTPONED'].includes(v.status)).sort((a,b)=>String(a.scheduled_date).localeCompare(String(b.scheduled_date))).slice(0,6));}catch(e){setError(getErrorMessage(e));}finally{setLoading(false);}};
+ useEffect(()=>{load();},[]);const today=new Date().toISOString().slice(0,10);const todayCount=visits.filter(v=>v.scheduled_date===today).length;
+ const date=v=>v?new Intl.DateTimeFormat(language==='fr'?'fr-FR':'en-US',{dateStyle:'medium'}).format(new Date(`${v}T00:00:00`)):'—';
+ const stats=[{label:t('registeredMothers'),value:mothers.length,icon:Users,tone:'teal'},{label:t('activeFollowUps'),value:followUps.length,icon:HeartPulse,tone:'amber'},{label:t('visitsToday'),value:todayCount,icon:CalendarDays,tone:'blue'},{label:t('overdueVisits'),value:followUps.length,icon:Clock3,tone:'rose'}];
+ return <div className="page-stack"><div className="page-heading"><div><p className="eyebrow">{t('workspace')}</p><h1>{t('dashboardTitle')}</h1><p className="muted">{t('dashboardSubtitle')}</p></div><button className="button-secondary" onClick={load}><RefreshCw size={16}/>{t('refresh')}</button></div>
+ {error&&<div className="alert-error">{error}</div>}<section className="stats-grid">{stats.map(s=><article className="stat-card" key={s.label}><div className={`stat-icon ${s.tone}`}><s.icon size={19}/></div><span className="muted">{s.label}</span><strong>{loading?'—':s.value}</strong></article>)}</section>
+ <section className="dashboard-grid"><article className="hero-panel"><div className="hero-top"><span className="hero-tag"><Activity size={13}/> MAMAMED CARE</span><HeartPulse size={27}/></div><h2>{language==='fr'?'Chaque visite compte. Chaque mère mérite un suivi.':'Every visit matters. Every mother deserves follow-up.'}</h2><p>{language==='fr'?'Un espace de travail partagé pour accompagner les mères et renforcer le suivi des soins.':'A shared workspace to support mothers and strengthen continuity of care.'}</p><div className="hero-actions"><Link to="/mothers">{t('mothers')} <ArrowUpRight size={15}/></Link><Link to="/follow-ups">{t('followUps')} <ArrowUpRight size={15}/></Link></div></article>
+ <article className="panel focus-panel"><div className="panel-heading"><div><h2>{t('todayFocus')}</h2><p className="muted">{t('quickActions')}</p></div><span className="soft-icon"><Clock3 size={18}/></span></div><Link className="focus-row" to="/mothers"><Users/><span><strong>{t('registerMother')}</strong><small>{language==='fr'?'Créer un dossier avec consentement':'Create a consent-based mother record'}</small></span><ArrowUpRight/></Link><Link className="focus-row" to="/visits"><CalendarDays/><span><strong>{t('visits')}</strong><small>{language==='fr'?'Consulter le calendrier des visites':'Review a mother’s visit calendar'}</small></span><ArrowUpRight/></Link><Link className="focus-row" to="/follow-ups"><HeartPulse/><span><strong>{t('followUps')}</strong><small>{language==='fr'?'Consulter les visites manquées':'Review missed visits'}</small></span><ArrowUpRight/></Link></article></section>
+ <section className="dashboard-grid lower-grid"><article className="panel overflow-hidden"><div className="panel-heading"><div><h2>{t('upcomingVisits')}</h2><p className="muted">{language==='fr'?'Visites planifiées récupérées depuis les dossiers des mères':'Planned visits loaded from mother calendars'}</p></div><Link className="row-link" to="/visits">{t('view')} <ArrowUpRight size={15}/></Link></div><div className="table-wrap"><table><thead><tr><th>{t('mother')}</th><th>{t('visitType')}</th><th>{t('scheduledDate')}</th><th>{t('status')}</th></tr></thead><tbody>{loading?<tr><td colSpan="4">{t('loading')}</td></tr>:visits.map(v=><tr key={v.id}><td><strong>{v.mother?.full_name||mothers.find(m=>String(m.id)===String(v.mother_id))?.full_name||`#${v.mother_id}`}</strong></td><td>{v.calendarRule?.label||v.visit_type}</td><td>{date(v.scheduled_date)}</td><td><span className="status-chip status-info">{v.status==='POSTPONED'?t('postponed'):t('planned')}</span></td></tr>)}{!loading&&!visits.length&&<tr><td colSpan="4" className="empty-cell">{t('noVisits')}</td></tr>}</tbody></table></div></article>
+ <article className="panel recent-panel"><div className="panel-heading"><div><h2>{t('recentMothers')}</h2><p className="muted">{mothers.length} {t('registeredMothers').toLowerCase()}</p></div><Link className="row-link" to="/mothers">{t('all')}</Link></div>{mothers.slice(0,5).map(m=><Link className="recent-row" to={`/mothers/${m.id}`} key={m.id}><span className="avatar">{(m.full_name||'M').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase()}</span><span><strong>{m.full_name}</strong><small>{m.phone}</small></span><ArrowUpRight size={15}/></Link>)}{!loading&&!mothers.length&&<p className="empty-cell">{t('noMothers')}</p>}</article></section><p className="privacy-note"><HeartPulse size={14}/>{t('patientPrivacy')}</p></div>;
 }
