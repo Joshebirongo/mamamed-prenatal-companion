@@ -59,7 +59,7 @@ export const translations = {
     markAttended: 'Marquer effectuée', markAbsent: 'Marquer absente', postpone: 'Reporter', newDate: 'Nouvelle date de visite',
     followUpTitle: 'Suivi des visites manquées', followUpSubtitle: 'Consultez les visites en retard et enregistrez les tentatives de contact.',
     outcome: 'Résultat', contactMethod: 'Moyen de contact', note: 'Note (facultatif)', recordAttempt: 'Enregistrer la tentative',
-    contacted: 'Contactée', noAnswer: 'Pas de réponse', rescheduled: 'Reprogrammée', referred: 'Orientée', declined: 'Refusé', resolved: 'Résolu',
+    contacted: 'Contactée', noAnswer: 'Pas de réponse', rescheduled: 'Reprogrammée', referred: 'Orientée', declined: 'A décliné', resolved: 'Résolu',
     phoneCall: 'Appel téléphonique', inPerson: 'En personne', noActiveFollowUps: 'Aucun suivi ne nécessite actuellement votre attention.',
     reminderTitle: 'Traitement des rappels', reminderDescription: 'Traitez les rappels arrivés à échéance pour votre clinique. La livraison est simulée : aucun SMS ou WhatsApp ne sera envoyé.',
     processReminders: 'Traiter les rappels dus', simulated: 'Livraison simulée', processed: 'Traités', cancelled: 'Annulés', skipped: 'Ignorés',
