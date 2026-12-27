@@ -35,7 +35,7 @@ export const translations = {
     patientPrivacy: 'Patient records are restricted to authorized staff in your clinic.',
     all: 'All', filter: 'Filter', refresh: 'Refresh', back: 'Back', mother: 'Mother', visit: 'Visit',
     antenatal: 'Antenatal', postnatal: 'Postnatal', immunization: 'Immunization', noData: 'No data available.',
-    languageUpdated: 'Language preference', themeUpdated: 'Display preference'
+    languageUpdated: 'Language preference', themeUpdated: 'Display preference', or: 'OR', recordBirthHelp: 'Record the birth to generate postnatal and immunization visits.', noProviderContacted: 'No external messaging provider was contacted.', open: 'Open', inProgress: 'In progress', createMother: 'Create a mother record'
   },
   fr: {
     appName: 'MamaMed', tagline: 'Des soins maternels mieux connectés',
@@ -73,6 +73,6 @@ export const translations = {
     patientPrivacy: 'Les dossiers des patientes sont réservés au personnel autorisé de votre clinique.',
     all: 'Tout', filter: 'Filtrer', refresh: 'Actualiser', back: 'Retour', mother: 'Mère', visit: 'Visite',
     antenatal: 'Prénatale', postnatal: 'Postnatale', immunization: 'Vaccination', noData: 'Aucune donnée disponible.',
-    languageUpdated: 'Préférence linguistique', themeUpdated: 'Préférence d’affichage'
+    languageUpdated: 'Préférence linguistique', themeUpdated: 'Préférence d’affichage', or: 'OU', recordBirthHelp: 'Enregistrez la naissance pour générer les visites postnatales et de vaccination.', noProviderContacted: 'Aucun service de messagerie externe n’a été contacté.', open: 'Ouvert', inProgress: 'En cours', createMother: 'Créer un dossier de mère'
   }
 };
