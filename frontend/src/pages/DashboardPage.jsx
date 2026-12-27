@@ -7,7 +7,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-7">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.13em] text-teal-700"><Sparkles size={12} /> Tuesday, 27 December 2026</div><h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[30px]">Your clinic at a glance</h1><p className="mt-1.5 text-sm text-slate-500">A clearer view of care, visits and follow-ups.</p></div>
+        <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.13em] text-teal-700"><Sparkles size={12} /> {new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</div><h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[30px]">Your clinic at a glance</h1><p className="mt-1.5 text-sm text-slate-500">A clearer view of care, visits and follow-ups.</p></div>
         <button className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-lg shadow-teal-900/10 transition hover:bg-teal-800"><Plus size={17} /> Register a mother</button>
       </section>
 
