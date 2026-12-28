@@ -5,6 +5,7 @@ import api, { getErrorMessage } from '../services/api.js';
 export default function StaffPage() {
   const [staff, setStaff] = useState([]);
   const [audit, setAudit] = useState([]);
+  const [auditFilters, setAuditFilters] = useState({ user_id: '', action: '', from: '', to: '' });
   const [email, setEmail] = useState('');
   const [temporaryPassword, setTemporaryPassword] = useState('');
   const [error, setError] = useState('');
@@ -13,7 +14,7 @@ export default function StaffPage() {
 
   const load = async () => {
     setLoading(true); setError('');
-    try { const [people, history] = await Promise.all([api.get('/staff'), api.get('/visits/audit-logs')]); setStaff(people.data.data || []); setAudit(history.data.data || []); }
+    try { const params = new URLSearchParams(); Object.entries(auditFilters).forEach(([key, value]) => { if (value) params.set(key, value); }); const [people, history] = await Promise.all([api.get('/staff'), api.get(`/visits/audit-logs?${params.toString()}`)]); setStaff(people.data.data || []); setAudit(history.data.data || []); }
     catch (e) { setError(getErrorMessage(e)); }
     finally { setLoading(false); }
   };
@@ -59,6 +60,14 @@ export default function StaffPage() {
     <section className="panel" style={{ padding: 18 }}>
       <h2>Clinic access and modification history</h2>
       <p className="muted">Read-only activity for accounts assigned to this clinic. Patient field values are not displayed.</p>
+      <form onSubmit={e => { e.preventDefault(); load(); }} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
+        <label>User ID<input value={auditFilters.user_id} onChange={e => setAuditFilters({ ...auditFilters, user_id: e.target.value })}/></label>
+        <label>Action<input value={auditFilters.action} onChange={e => setAuditFilters({ ...auditFilters, action: e.target.value })}/></label>
+        <label>From<input type="date" value={auditFilters.from} onChange={e => setAuditFilters({ ...auditFilters, from: e.target.value })}/></label>
+        <label>To<input type="date" value={auditFilters.to} onChange={e => setAuditFilters({ ...auditFilters, to: e.target.value })}/></label>
+        <button className="button-primary">Apply filters</button>
+        <button className="button-secondary" type="button" onClick={() => { const empty = { user_id: '', action: '', from: '', to: '' }; setAuditFilters(empty); api.get('/visits/audit-logs').then(r => setAudit(r.data.data || [])); }}>Clear</button>
+      </form>
       <div className="table-wrap"><table><thead><tr><th>Date</th><th>User</th><th>Action</th><th>Entity</th></tr></thead><tbody>
         {audit.map(item => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.user?.email || '—'}</td><td>{item.action}</td><td>{item.entity}</td></tr>)}
         {!audit.length && <tr><td colSpan="4" className="empty-cell">No activity recorded.</td></tr>}
