@@ -37,6 +37,29 @@ const sendError = (res, error) => {
 };
 const validEmail = (value) => typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const makeTemporaryPassword = () => randomBytes(9).toString('base64url');
+
+const auditFilters = (query = {}) => {
+  const where = {};
+  if (query.user_id) {
+    if (!/^\\d+$/.test(String(query.user_id))) throw fail('user_id must be numeric.');
+    where.user_id = query.user_id;
+  }
+  if (query.action) where.action = String(query.action).slice(0, 60);
+  const range = {};
+  if (query.from) {
+    const from = new Date(`${query.from}T00:00:00.000Z`);
+    if (Number.isNaN(from.getTime())) throw fail('from must be a valid date.');
+    range[Op.gte] = from;
+  }
+  if (query.to) {
+    const to = new Date(`${query.to}T23:59:59.999Z`);
+    if (Number.isNaN(to.getTime())) throw fail('to must be a valid date.');
+    range[Op.lte] = to;
+  }
+  if (Object.keys(range).length) where.created_at = range;
+  return where;
+};
+
 const writeAudit = (userId, action, entity, entityId, oldValue, newValue, transaction) =>
   AuditLog.create({
     user_id: userId,
@@ -246,6 +269,7 @@ router.get('/admin/audit-logs', authorize(...admin), async (req, res) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
     const logs = await AuditLog.findAll({
+      where: auditFilters(req.query),
       attributes: ['id', 'user_id', 'action', 'entity', 'entity_id', 'created_at'],
       include: [{ model: User, as: 'user', attributes: ['email'], required: false }],
       order: [['created_at', 'DESC']],
