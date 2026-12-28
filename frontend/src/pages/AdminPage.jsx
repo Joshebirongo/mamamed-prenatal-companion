@@ -20,6 +20,7 @@ export default function AdminPage() {
   const [rules, setRules] = useState([]);
   const [settings, setSettings] = useState({});
   const [logs, setLogs] = useState([]);
+  const [auditFilters, setAuditFilters] = useState({ user_id: '', action: '', from: '', to: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -42,7 +43,7 @@ export default function AdminPage() {
         const values = (await api.get('/admin/settings')).data.data || {};
         setSettings(values); setSettingsForm(values);
       }
-      if (selected === 'audit') setLogs((await api.get('/admin/audit-logs?limit=100')).data.data || []);
+      if (selected === 'audit') { const params = new URLSearchParams({ limit: '100' }); Object.entries(auditFilters).forEach(([key, value]) => { if (value) params.set(key, value); }); setLogs((await api.get(`/admin/audit-logs?${params.toString()}`)).data.data || []); }
     } catch (e) { setError(getErrorMessage(e)); }
     finally { setLoading(false); }
   };
@@ -132,6 +133,14 @@ export default function AdminPage() {
 
     {tab === 'audit' && <section className="panel" style={{ padding: 18 }}>
       <h2>Platform activity</h2><p className="muted">This view deliberately excludes old/new field values and mother health or contact information.</p>
+      <form onSubmit={e => { e.preventDefault(); load('audit'); }} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
+        <label style={fieldStyle}>User ID<input style={inputStyle} value={auditFilters.user_id} onChange={e => setAuditFilters({ ...auditFilters, user_id: e.target.value })}/></label>
+        <label style={fieldStyle}>Action<input style={inputStyle} value={auditFilters.action} onChange={e => setAuditFilters({ ...auditFilters, action: e.target.value })}/></label>
+        <label style={fieldStyle}>From<input style={inputStyle} type="date" value={auditFilters.from} onChange={e => setAuditFilters({ ...auditFilters, from: e.target.value })}/></label>
+        <label style={fieldStyle}>To<input style={inputStyle} type="date" value={auditFilters.to} onChange={e => setAuditFilters({ ...auditFilters, to: e.target.value })}/></label>
+        <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}>Apply filters</button>
+        <button className="button-secondary" type="button" style={{ ...buttonStyle, alignSelf: 'end' }} onClick={() => { const empty = { user_id: '', action: '', from: '', to: '' }; setAuditFilters(empty); api.get('/admin/audit-logs?limit=100').then(r => setLogs(r.data.data || [])); }}>Clear</button>
+      </form>
       <DataTable headers={['Date', 'User', 'Action', 'Entity', 'Record ID']} rows={logs.map(l => [new Date(l.created_at).toLocaleString(), l.user?.email || 'System', l.action, l.entity, l.entity_id || '—'])}/>
     </section>}
   </div>;
