@@ -220,3 +220,6 @@ $RECYCLE.BIN/
 .test-token
 .test-token.*
 *.local-backup.js
+
+# Test environment credentials
+/backend/.env.test
