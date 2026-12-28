@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Op } from 'sequelize';
 
 import {
   authenticate,
@@ -6,8 +7,8 @@ import {
   authorizeClinic,
   validateNumericId,
 } from '../middlewares/authMiddleware.js';
-import { Mother, Visit } from '../models/index.js';
-import { processClinicReminders } from '../services/reminderService.js';
+import { Mother, Visit, User, AuditLog } from '../models/index.js';
+import { processClinicReminders, listClinicReminderLog } from '../services/reminderService.js';
 import {
   listClinicFollowUps,
   recordFollowUpAttempt,
@@ -48,6 +49,31 @@ const sendError = (res, error) =>
 
 router.use(authenticate, authorize(...staff));
 
+
+router.get('/reminders', async (req, res) => {
+  try {
+    const reminders = await listClinicReminderLog(req.user.clinicId, req.query.limit);
+    return res.json({ status: 'success', data: reminders });
+  } catch (error) { return sendError(res, error); }
+});
+
+router.get('/audit-logs', authorize('CLINIC_MANAGER'), async (req, res) => {
+  try {
+    const staff = await User.findAll({
+      where: { clinic_id: req.user.clinicId },
+      attributes: ['id'],
+    });
+    const userIds = staff.map((person) => person.id);
+    const logs = userIds.length ? await AuditLog.findAll({
+      where: { user_id: { [Op.in]: userIds } },
+      attributes: ['id', 'user_id', 'action', 'entity', 'created_at'],
+      include: [{ model: User, as: 'user', attributes: ['email'], required: false }],
+      order: [['created_at', 'DESC']],
+      limit: 100,
+    }) : [];
+    return res.json({ status: 'success', data: logs });
+  } catch (error) { return sendError(res, error); }
+});
 
 router.post('/reminders/process', authorize(...worker), async (req, res) => {
   try {
