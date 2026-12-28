@@ -25,9 +25,14 @@ The current backend work includes:
 - Reminder scheduling for two days and one day before a visit, subject to active consent.
 - Simulated processing of due reminders, including delivery status and attempt history.
 - Clinic-scoped identification of overdue visits and follow-up attempt tracking.
-- Audit records for important changes.
+- Daily follow-up queues, including a separate status-to-confirm list, attempt limits, wrong-number handling, and not-reached manager review.
+- Reminder delivery history with status/date filters; delivery remains simulated.
+- Clinic manager creation/deactivation of health-worker accounts.
+- System administrator management of clinics, manager/NGO accounts, calendar rules and system settings.
+- Privacy-safe system-wide and clinic-scoped access/modification history.
+- Permanent deletion of a mother's record and associated data on request, with minimal non-identifying audit metadata.
 
-The backend implementation and automated MVP verification are complete for the current scope. Version 2 features described in the project document—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation. Features described in the project document as **Version 2**—such as educational content, reports, and the danger-sign checker—are not part of the current MVP implementation.
+The MVP includes clinic and account administration, configurable calendar rules and operational settings, privacy-safe access history, clinic staff management, reminder logs, and follow-up workflows. This branch is awaiting its full CI and end-to-end verification before it can be considered ready to merge. Version 2 features—educational content, aggregate reports, and the danger-sign checker—are intentionally outside the MVP.
 
 ## User roles
 
@@ -125,7 +130,17 @@ docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/
 
 If your `.env` uses another database name, replace `mamamed_db` accordingly.
 
-### 5. Prepare calendar and reminder database features
+### 5. Prepare roles and the first system administrator
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in the private root `.env`, then run the bootstrap command once after applying the schema:
+
+```bash
+npm --prefix backend run seed:admin
+```
+
+It creates the role catalog and the first system administrator only if one does not already exist. The administrator must change the password at first login. Do not commit or share these credentials.
+
+### 6. Prepare calendar and reminder database features
 
 Run the setup scripts in this order against the intended development database:
 
@@ -136,7 +151,7 @@ npm --prefix backend run db:migrate-reminders
 
 Do not run database setup scripts against production data.
 
-### 6. Start the API
+### 7. Start the API
 
 Development mode:
 
@@ -152,7 +167,7 @@ npm --prefix backend start
 
 The API reads the root `.env` file when run from the backend workspace and listens on port `3000` by default. Set `API_PORT` in `.env` to use another port (for example, `API_PORT=7599`). `PORT` is accepted as a fallback.
 
-### 7. Check the API
+### 8. Check the API
 
 - Health check: `GET http://localhost:3000/health`
 - API welcome: `GET http://localhost:3000/api/`
@@ -174,12 +189,20 @@ All protected endpoints require a valid JWT in the `Authorization: Bearer <token
 | GET | `/api/mothers/:id` | Retrieve a clinic-scoped mother record |
 | PUT | `/api/mothers/:id` | Update supported mother details |
 | POST | `/api/mothers/:id/consent/withdraw` | Withdraw consent and archive the record |
+| DELETE | `/api/mothers/:id` | Permanently delete a mother record on request |
 | POST | `/api/mothers/:id/children` | Record a child's birth |
 | GET | `/api/visits/mother/:motherId` | Retrieve a mother's visit calendar |
 | GET | `/api/visits/:id` | Retrieve a visit |
 | PATCH | `/api/visits/:id/status` | Record an eligible visit status |
 | POST | `/api/visits/:id/postpone` | Postpone a visit to a future date |
+| GET | `/api/visits/reminders` | View clinic reminder history |
 | POST | `/api/visits/reminders/process` | Process due reminders for the authenticated clinic (health worker only; simulated delivery) |
+| GET | `/api/visits/status-to-confirm` | List overdue visits awaiting attendance status |
+| GET | `/api/visits/audit-logs` | View clinic audit history (clinic manager only) |
+| GET/POST/PATCH | `/api/admin/clinics`, `/api/admin/users` | Manage clinics and platform accounts (system administrator only) |
+| GET/POST/PATCH | `/api/admin/calendar-rules`, `/api/admin/settings` | Configure calendar rules and settings (system administrator only) |
+| GET | `/api/admin/audit-logs` | View privacy-safe system audit history (system administrator only) |
+| GET/POST/PATCH | `/api/staff` | Manage clinic health-worker accounts (clinic manager only) |
 | GET | `/api/visits/follow-ups` | List overdue visits requiring clinic follow-up |
 | POST | `/api/visits/follow-ups/:id/attempts` | Record a follow-up attempt (health worker only) |
 
