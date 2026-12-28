@@ -68,6 +68,10 @@ test('MVP administration: clinics, manager accounts, calendar rules, settings an
     .send({ is_active: false });
   assert.equal(deactivated.status, 200);
   assert.equal(deactivated.body.data.is_active, false);
+  const blockedLogin = await request(app).post('/api/auth/login').send({
+    email: 'manager.demo@test.local', password: createdManager.body.data.temporary_password,
+  });
+  assert.equal(blockedLogin.status, 403);
 });
 
 test('MVP clinic manager can create and deactivate only their own health workers', async () => {
