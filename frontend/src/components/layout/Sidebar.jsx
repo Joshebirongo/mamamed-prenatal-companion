@@ -21,7 +21,7 @@ export default function Sidebar({open,onClose}) {
     <div className="sidebar-brand">
       <span className="brand-mark"><Baby size={24}/></span>
       <span><strong>MamaMed<span>.</span></strong><small>{t('tagline')}</small></span>
-      <button className="sidebar-close" onClick={onClose}><X size={19}/></button>
+      <button type="button" className="sidebar-close" onClick={onClose} aria-label="Close navigation"><X size={19}/></button>
     </div>
     <p className="sidebar-label">{isAdmin?t('administration'):t('workspace')}</p>
     <nav className="sidebar-nav">{links.map(({to,label,icon:Icon})=><NavLink key={to} to={to} onClick={onClose} className={({isActive})=>`nav-link ${isActive?'active':''}`}><Icon size={18}/><span>{label}</span></NavLink>)}</nav>
