@@ -112,7 +112,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Update `.env` with your local PostgreSQL credentials and a private JWT secret. With the default Docker Compose configuration, set `DB_USER=postgres` and make `DB_PASSWORD` match `POSTGRES_ADMIN_PASSWORD`. Keep `DB_NAME`, `DB_HOST`, and `DB_PORT` consistent with the values in the example.
+Update `.env` with your local PostgreSQL credentials and a private JWT secret. With the default Docker Compose configuration, `DB_USER` and `DB_PASSWORD` are used to initialize PostgreSQL and configure the backend. Compose overrides `DB_HOST` and `DB_PORT` inside the backend container so it connects to the `postgres` service.
 
 Never commit the real `.env` file or share production secrets.
 
