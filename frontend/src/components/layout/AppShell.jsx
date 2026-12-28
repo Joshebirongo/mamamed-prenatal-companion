@@ -22,7 +22,7 @@ export default function AppShell() {
       )}
 
       <div className="app-main">
-        <Topbar onMenu={() => setMenuOpen((isOpen) => !isOpen)} />
+        <Topbar menuOpen={menuOpen} onMenu={() => setMenuOpen((isOpen) => !isOpen)} />
         <main className="content-wrap">
           <Outlet />
         </main>
