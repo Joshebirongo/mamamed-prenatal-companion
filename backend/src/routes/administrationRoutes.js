@@ -171,7 +171,15 @@ const validateRule = (body) => {
   const offset = Number(body?.offset_days);
   if (!['ANTENATAL', 'POSTNATAL', 'IMMUNIZATION'].includes(visitType)) throw fail('Invalid visit_type.');
   if (!label || label.length > 80) throw fail('A rule label is required (maximum 80 characters).');
-  if (!Number.isInteger(offset) || Math.abs(offset) > 2000) throw fail('offset_days must be an integer between -2000 and 2000.');
+  if (!Number.isInteger(offset)) throw fail('offset_days must be an integer.');
+  if (visitType === 'ANTENATAL') {
+    const gestationalWeek = 40 + (offset / 7);
+    if (offset % 7 !== 0 || gestationalWeek < 1 || gestationalWeek > 42) {
+      throw fail('Antenatal timing must represent a whole gestational week between 1 and 42.');
+    }
+  } else if (offset < 0 || offset > 730) {
+    throw fail('Postnatal and immunization timing must be between day 0 and day 730 after birth.');
+  }
   const expectedAnchor = visitType === 'ANTENATAL' ? 'EDD' : 'DOB';
   if (anchor !== expectedAnchor) throw fail(`${visitType} rules must use the ${expectedAnchor} anchor.`);
   return { visit_type: visitType, anchor, label, offset_days: offset };
@@ -219,15 +227,14 @@ router.patch('/admin/settings', authorize(...admin), async (req, res) => {
       const value = String(raw);
       const number = Number(value);
       const max = key === 'FOLLOW_UP_MAX_ATTEMPTS' ? 10 : key === 'REMINDER_RETRY_LIMIT' ? 5 : 23;
-      const min = key === 'REMINDER_RETRY_LIMIT' ? 0 : 1;
+      const min = key === 'REMINDER_RETRY_LIMIT' || key.endsWith('_HOUR') ? 0 : 1;
       if (!Number.isInteger(number) || number < min || number > max) throw fail(`Invalid value for ${key}.`);
-      const [record] = await SystemSetting.findOrCreate({
-        where: { setting_key: key },
-        defaults: { setting_value: value, updated_by: req.user.id },
-      });
-      const oldValue = record.setting_value;
-      await record.update({ setting_value: value, updated_by: req.user.id });
-      await writeAudit(req.user.id, 'UPDATE', 'SYSTEM_SETTING', record.id, { [key]: oldValue }, { [key]: value });
+      const record = await SystemSetting.findOne({ where: { setting_key: key } });
+      const oldValue = record?.setting_value ?? null;
+      const saved = record
+        ? await record.update({ setting_value: value, updated_by: req.user.id })
+        : await SystemSetting.create({ setting_key: key, setting_value: value, updated_by: req.user.id });
+      await writeAudit(req.user.id, 'UPDATE', 'SYSTEM_SETTING', saved.id, { [key]: oldValue }, { [key]: value });
       updated[key] = value;
     }
     return res.json({ status: 'success', data: updated });
