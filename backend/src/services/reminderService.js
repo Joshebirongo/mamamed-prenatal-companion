@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { getNumericSystemSetting } from './settingsService.js';
 
 import sequelize from '../config/database.js';
 import {
@@ -7,7 +8,6 @@ import {
   Mother,
   Consent,
   AuditLog,
-  User,
 } from '../models/index.js';
 
 const fail = (message, statusCode) =>
@@ -25,10 +25,14 @@ export const processClinicReminders = async (clinicId, userId = null) => {
   }
 
   return sequelize.transaction(async (transaction) => {
+    const retryLimit = await getNumericSystemSetting('REMINDER_RETRY_LIMIT', 1, transaction);
     const dueReminders = await Reminder.findAll({
       where: {
-        status: 'scheduled',
         scheduled_at: { [Op.lte]: new Date() },
+        [Op.or]: [
+          { status: 'scheduled' },
+          { status: 'failed', attempts: { [Op.lte]: retryLimit } },
+        ],
       },
       include: [{
         model: Visit,
@@ -55,6 +59,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
     const results = [];
 
     for (const reminder of dueReminders) {
+      const previousStatus = reminder.status;
       if (reminder.visit.scheduled_date < today()) {
         await reminder.update({ status: 'cancelled' }, { transaction });
         await AuditLog.create({
@@ -62,7 +67,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
           action: 'CANCEL_REMINDER',
           entity: 'REMINDER',
           entity_id: reminder.id,
-          old_value: { status: 'scheduled' },
+          old_value: { status: previousStatus },
           new_value: { status: 'cancelled', reason: 'VISIT_DATE_PASSED' },
         }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
@@ -102,10 +107,10 @@ export const processClinicReminders = async (clinicId, userId = null) => {
 
       await AuditLog.create({
         user_id: userId,
-        action: 'SIMULATE_REMINDER_DELIVERY',
+        action: previousStatus === 'failed' ? 'RETRY_REMINDER_DELIVERY' : 'SIMULATE_REMINDER_DELIVERY',
         entity: 'REMINDER',
         entity_id: reminder.id,
-        old_value: { status: 'scheduled' },
+        old_value: { status: previousStatus, attempts: reminder.attempts },
         new_value: {
           status: 'sent',
           delivery: 'SIMULATED',
