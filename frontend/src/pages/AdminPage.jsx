@@ -98,7 +98,7 @@ export default function AdminPage() {
       <form onSubmit={createClinic} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '14px 0 24px' }}>
         <label style={fieldStyle}>{t('clinicName')}<input style={inputStyle} required maxLength="150" value={clinicForm.name} onChange={e => setClinicForm({ ...clinicForm, name: e.target.value })}/></label>
         <label style={fieldStyle}>{t('city')}<input style={inputStyle} required maxLength="100" value={clinicForm.city} onChange={e => setClinicForm({ ...clinicForm, city: e.target.value })}/></label>
-        <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16}/ > {t('addClinic')}</button>
+        <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16} /> {t('addClinic')}</button>
       </form>
       <DataTable headers={[t('clinic'), t('city'), t('clinicStatus'), t('action')]} rows={clinics.map(c => [c.name, c.city, c.is_active ? 'Active' : 'Inactive', <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/clinics/${c.id}`, c.is_active, 'Clinic')}>{c.is_active ? t('deactivate') : t('activate')}</button>])}/>
     </section>}
@@ -148,6 +148,6 @@ export default function AdminPage() {
   </div>;
 }
 
-function DataTable({ headers, rows }) {
-  return <div className="table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>) : <tr><td colSpan={headers.length} className="empty-cell">{t('noRecords')}</td></tr>}</tbody></table></div>;
+function DataTable({ headers, rows, emptyText = 'No records found.' }) {
+  return <div className="table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>) : <tr><td colSpan={headers.length} className="empty-cell">{emptyText}</td></tr>}</tbody></table></div>;
 }
