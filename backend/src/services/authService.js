@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 
-import { User, Role } from '../models/index.js';
+import { User, Role, AuditLog } from '../models/index.js';
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION = 15 * 60 * 1000;
@@ -60,6 +60,7 @@ export const login = async (email, password) => {
   );
 
   if (!isPasswordValid) {
+    await AuditLog.create({ user_id: user.id, action: 'LOGIN_FAILED', entity: 'USER', entity_id: user.id });
     const failedAttempts = user.failed_logins + 1;
 
     const updateData = {
@@ -87,6 +88,8 @@ export const login = async (email, password) => {
   if (!process.env.JWT_SECRET) {
     throw createError('JWT configuration is missing.', 500);
   }
+
+  await AuditLog.create({ user_id: user.id, action: 'LOGIN_SUCCESS', entity: 'USER', entity_id: user.id });
 
   // Reset failed login attempts.
   await user.update({
@@ -185,6 +188,8 @@ export const changePassword = async (
     failed_logins: 0,
     locked_until: null,
   });
+
+  await AuditLog.create({ user_id: user.id, action: 'CHANGE_PASSWORD', entity: 'USER', entity_id: user.id });
 
   if (!process.env.JWT_SECRET) {
     throw createError('JWT configuration is missing.', 500);
