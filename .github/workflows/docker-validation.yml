@@ -1,0 +1,77 @@
+name: Docker validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "docker-compose.yml"
+      - "docker-compose.prod.yml"
+      - ".env.example"
+      - ".github/workflows/docker-validation.yml"
+  push:
+    branches: [main, feat/docker-containerization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-and-image-validation:
+    name: Compose configuration and image builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create CI-only environment file
+        run: |
+          cat > .env <<'EOF'
+          API_PORT=3000
+          API_HOST_PORT=7599
+          DB_USER=mamamed_ci
+          DB_PASSWORD=ci_only_password
+          DB_NAME=mamamed_ci
+          DB_HOST=postgres
+          DB_PORT=5432
+          POSTGRES_HOST_PORT=5433
+          PGADMIN_DEFAULT_EMAIL=ci@mamamed.local
+          PGADMIN_DEFAULT_PASSWORD=ci_only_pgadmin_password
+          PGADMIN_HOST_PORT=5050
+          JWT_SECRET=ci_only_secret_not_for_deployment
+          ADMIN_EMAIL=
+          ADMIN_PASSWORD=
+          FRONTEND_URL=http://localhost:5173
+          FRONTEND_HOST_PORT=8080
+          EOF
+
+      - name: Validate development Compose configuration
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Validate production Compose configuration
+        run: docker compose -f docker-compose.prod.yml config --quiet
+
+      - name: Build development images
+        run: docker compose -f docker-compose.yml build backend frontend
+
+      - name: Build production images
+        run: docker compose -f docker-compose.prod.yml build backend frontend
+
+      - name: Start development stack
+        run: docker compose -f docker-compose.yml up -d --wait
+
+      - name: Smoke test PostgreSQL, backend, and frontend
+        run: |
+          docker compose -f docker-compose.yml ps
+          curl --fail --retry 20 --retry-connrefused --retry-delay 3 http://localhost:7599/health
+          curl --fail --retry 20 --retry-connrefused --retry-delay 3 http://localhost:5173/
+          docker compose -f docker-compose.yml exec -T postgres pg_isready -U mamamed_ci -d mamamed_ci
+
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml logs --no-color
+
+      - name: Stop development stack
+        if: always()
+        run: docker compose -f docker-compose.yml down
