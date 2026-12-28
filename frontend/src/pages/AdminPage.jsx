@@ -58,7 +58,7 @@ export default function AdminPage() {
   };
   const createClinic = (e) => {
     e.preventDefault();
-    run(() => api.post('/admin/clinics', clinicForm), 'Clinic created successfully.').then(() => setClinicForm({ name: '', city: '' }));
+    run(() => api.post('/admin/clinics', clinicForm), t('clinicCreated')).then(() => setClinicForm({ name: '', city: '' }));
   };
   const createUser = async (e) => {
     e.preventDefault(); setError(''); setNotice('');
@@ -68,18 +68,18 @@ export default function AdminPage() {
         clinic_id: userForm.role === 'CLINIC_MANAGER' ? Number(userForm.clinic_id) : null,
       });
       setTemporaryPassword(response.data.data.temporary_password);
-      setNotice('Account created. Copy the temporary password now; it will not be shown again.');
+      setNotice(t('accountCreated'));
       setUserForm({ ...userForm, email: '' }); await load('users');
     } catch (e2) { setError(getErrorMessage(e2)); }
   };
   const createRule = (e) => {
     e.preventDefault();
     const anchor = ruleForm.visit_type === 'ANTENATAL' ? 'EDD' : 'DOB';
-    run(() => api.post('/admin/calendar-rules', { ...ruleForm, anchor, offset_days: Number(ruleForm.offset_days) }), 'Calendar rule created successfully.');
+    run(() => api.post('/admin/calendar-rules', { ...ruleForm, anchor, offset_days: Number(ruleForm.offset_days) }), t('ruleCreated'));
   };
   const saveSettings = (e) => {
     e.preventDefault();
-    run(() => api.patch('/admin/settings', settingsForm), 'System settings updated successfully.');
+    run(() => api.patch('/admin/settings', settingsForm), t('settingsSaved'));
   };
   const toggle = (url, active, label) => run(() => api.patch(url, { is_active: !active }), `${label} ${active ? 'deactivated' : 'activated'}.`);
 
@@ -91,7 +91,7 @@ export default function AdminPage() {
     {error && <div className="alert-error">{error}</div>}
     {notice && <div className="alert-info">{notice}</div>}
     {temporaryPassword && <section className="panel" style={{ padding: 16 }}><strong>{t('temporaryPassword')}</strong><code style={{ display: 'block', padding: 12, marginTop: 8, userSelect: 'all', fontSize: 16 }}>{temporaryPassword}</code></section>}
-    {loading && <p className="muted">Loading administration data…</p>}
+    {loading && <p className="muted">{t('loadingAdmin')}</p>}
 
     {tab === 'clinics' && <section className="panel" style={{ padding: 18 }}>
       <h2>{t('addClinic')}</h2>
@@ -100,7 +100,7 @@ export default function AdminPage() {
         <label style={fieldStyle}>{t('city')}<input style={inputStyle} required maxLength="100" value={clinicForm.city} onChange={e => setClinicForm({ ...clinicForm, city: e.target.value })}/></label>
         <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16} /> {t('addClinic')}</button>
       </form>
-      <DataTable headers={[t('clinic'), t('city'), t('clinicStatus'), t('action')]} rows={clinics.map(c => [c.name, c.city, c.is_active ? 'Active' : 'Inactive', <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/clinics/${c.id}`, c.is_active, 'Clinic')}>{c.is_active ? t('deactivate') : t('activate')}</button>])}/>
+      <DataTable headers={[t('clinic'), t('city'), t('clinicStatus'), t('action')]} emptyText={t('noRecords')} rows={clinics.map(c => [c.name, c.city, c.is_active ? t('active') : t('inactive'), <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/clinics/${c.id}`, c.is_active, 'Clinic')}>{c.is_active ? t('deactivate') : t('activate')}</button>])}/>
     </section>}
 
     {tab === 'users' && <section className="panel" style={{ padding: 18 }}>
@@ -111,7 +111,7 @@ export default function AdminPage() {
         {userForm.role === 'CLINIC_MANAGER' && <label style={fieldStyle}>{t('clinic')}<select style={inputStyle} required value={userForm.clinic_id} onChange={e => setUserForm({ ...userForm, clinic_id: e.target.value })}><option value="">{t('selectClinic')}</option>{clinics.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
         <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16}/ > {t('createAccount')}</button>
       </form>
-      <DataTable headers={[t('email'), t('role'), t('clinic'), t('clinicStatus'), t('action')]} rows={users.map(u => [u.email, u.role?.name || '—', u.clinic?.name || '—', u.is_active ? 'Active' : 'Inactive', <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/users/${u.id}`, u.is_active, 'Account')}>{u.is_active ? t('deactivate') : t('activate')}</button>])}/>
+      <DataTable headers={[t('email'), t('role'), t('clinic'), t('clinicStatus'), t('action')]} emptyText={t('noRecords')} rows={users.map(u => [u.email, u.role?.name || '—', u.clinic?.name || '—', u.is_active ? t('active') : t('inactive'), <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/users/${u.id}`, u.is_active, 'Account')}>{u.is_active ? t('deactivate') : t('activate')}</button>])}/>
     </section>}
 
     {tab === 'rules' && <section className="panel" style={{ padding: 18 }}>
@@ -122,7 +122,7 @@ export default function AdminPage() {
         <label style={fieldStyle}>{t('offsetDays')}<input style={inputStyle} type="number" required value={ruleForm.offset_days} onChange={e => setRuleForm({ ...ruleForm, offset_days: e.target.value })}/></label>
         <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16}/> Add rule</button>
       </form>
-      <DataTable headers={[t('visitType'), t('ruleLabel'), 'Anchor', t('offsetDays'), t('clinicStatus'), t('action')]} rows={rules.map(r => [r.visit_type, r.label, r.anchor, r.offset_days, r.is_active ? 'Active' : 'Inactive', <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/calendar-rules/${r.id}`, r.is_active, 'Rule')}>{r.is_active ? t('deactivate') : t('activate')}</button>])}/>
+      <DataTable headers={[t('visitType'), t('ruleLabel'), t('anchor'), t('offsetDays'), t('clinicStatus'), t('action')]} emptyText={t('noRecords')} rows={rules.map(r => [r.visit_type, r.label, r.anchor, r.offset_days, r.is_active ? t('active') : t('inactive'), <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/calendar-rules/${r.id}`, r.is_active, 'Rule')}>{r.is_active ? t('deactivate') : t('activate')}</button>])}/>
     </section>}
 
     {tab === 'settings' && <section className="panel" style={{ padding: 18 }}>
@@ -143,7 +143,7 @@ export default function AdminPage() {
         <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }} > {t('applyFilters')}</button>
         <button className="button-secondary" type="button" style={{ ...buttonStyle, alignSelf: 'end' }} onClick={() => { const empty = { user_id: '', action: '', from: '', to: '' }; setAuditFilters(empty); api.get('/admin/audit-logs?limit=100').then(r => setLogs(r.data.data || [])); }} > {t('clearFilters')}</button>
       </form>
-      <DataTable headers={['Date', t('userId'), t('action'), 'Entity', 'Record ID']} rows={logs.map(l => [new Date(l.created_at).toLocaleString(), l.user?.email || 'System', l.action, l.entity, l.entity_id || '—'])}/>
+      <DataTable headers={[t('date'), t('userId'), t('action'), 'Entity', t('recordId')]} emptyText={t('noRecords')} rows={logs.map(l => [new Date(l.created_at).toLocaleString(), l.user?.email || 'System', l.action, l.entity, l.entity_id || '—'])}/>
     </section>}
   </div>;
 }
