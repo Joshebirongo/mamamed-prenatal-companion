@@ -41,7 +41,7 @@ export default function StaffPage() {
   };
 
   return <div className="page-stack">
-    <div className="page-heading"><div><p className="eyebrow">CLINIC WORKSPACE</p><h1>{t('staffAccounts')}</h1><p className="muted">{t('staffAccountsSubtitle')}</p></div><button className="button-secondary" onClick={load} disabled={loading}><RefreshCw size={16}/ > {t('refresh')}</button></div>
+    <div className="page-heading"><div><p className="eyebrow">CLINIC WORKSPACE</p><h1>{t('staffAccounts')}</h1><p className="muted">{t('staffAccountsSubtitle')}</p></div><button className="button-secondary" onClick={load} disabled={loading}><RefreshCw size={16}/> {t('refresh')}</button></div>
     {error && <div className="alert-error">{error}</div>}
     {notice && <div className="alert-info">{notice}</div>}
     {temporaryPassword && <section className="panel" style={{ padding: 16 }}><strong>{t('temporaryPassword')}</strong><code style={{ display: 'block', padding: 12, marginTop: 8, userSelect: 'all', fontSize: 16 }}>{temporaryPassword}</code></section>}
@@ -49,7 +49,7 @@ export default function StaffPage() {
       <h2>{t('createHealthWorker')}</h2>
       <form onSubmit={create} style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', marginTop: 14 }}>
         <label style={{ display: 'grid', gap: 6, minWidth: 260 }}>{t('email')}<input className="form-input" type="email" required value={email} onChange={e => setEmail(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border, #d8dee9)' }}/></label>
-        <button className="button-primary" type="submit"><Plus size={16}/ > {t('createAccount')}</button>
+        <button className="button-primary" type="submit"><Plus size={16}/> {t('createAccount')}</button>
       </form>
     </section>
     <section className="panel" style={{ padding: 18 }}>
