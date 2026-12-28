@@ -90,7 +90,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
           action: 'CANCEL_REMINDER',
           entity: 'REMINDER',
           entity_id: reminder.id,
-          old_value: { status: 'scheduled' },
+          old_value: { status: previousStatus },
           new_value: { status: 'cancelled', reason: 'CONSENT_INACTIVE' },
         }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
