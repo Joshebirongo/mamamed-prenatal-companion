@@ -2,7 +2,7 @@ import { Globe, LogOut, Menu, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { usePreferences } from '../../context/PreferencesContext.jsx';
 
-export default function Topbar({ onMenu }) {
+export default function Topbar({ onMenu, menuOpen }) {
   const { user, logout } = useAuth();
   const {
     t,
@@ -27,7 +27,7 @@ export default function Topbar({ onMenu }) {
           className="icon-button mobile-menu"
           onClick={onMenu}
           aria-label="Open menu"
-          aria-expanded="false"
+          aria-expanded={menuOpen}
         >
           <Menu size={20} />
         </button>
