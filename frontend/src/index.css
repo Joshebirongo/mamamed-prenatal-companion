@@ -1324,3 +1324,57 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Keep the mobile top bar aligned instead of stacking its title below the menu. */
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.topbar-left > div {
+  min-width: 0;
+}
+
+.topbar-left .topbar-kicker,
+.topbar-left > div > strong {
+  display: block;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .topbar-left {
+    gap: 8px;
+  }
+
+  .topbar-left .topbar-kicker {
+    display: none;
+  }
+
+  .topbar-left > div > strong {
+    font-size: 12px;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  .topbar-actions .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .language-select {
+    gap: 3px;
+  }
+}
