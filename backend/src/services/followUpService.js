@@ -9,7 +9,6 @@ import {
   Consent,
   AuditLog,
   User,
-  Reminder,
 } from '../models/index.js';
 import { cancelScheduledReminders, scheduleVisitReminders } from './calendarService.js';
 import { getNumericSystemSetting } from './settingsService.js';
@@ -114,7 +113,7 @@ export const listClinicFollowUps = async (clinicId) => {
           attributes: ['id', 'email'],
         }],
       }],
-      order: [['opened_at', 'ASC']],
+      order: [[{ model: Visit, as: 'visit' }, 'scheduled_date', 'ASC']],
       transaction,
     });
   });
@@ -151,7 +150,7 @@ export const listNotReachedFollowUps = async (clinicId) => {
       model: FollowUpAttempt, as: 'attempts', required: false,
       include: [{ model: User, as: 'attemptedBy', attributes: ['id', 'email'] }],
     }],
-    order: [['opened_at', 'ASC']],
+    order: [[{ model: Visit, as: 'visit' }, 'scheduled_date', 'ASC']],
   });
 };
 
