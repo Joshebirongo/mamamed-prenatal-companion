@@ -39,7 +39,7 @@ const allowedLevels = [
  * Creates one open follow-up case for each overdue, unresolved visit
  * in the authenticated clinic. Existing cases are never duplicated.
  */
-export const listClinicFollowUps = async (clinicId) => {
+export const listClinicFollowUps = async (clinicId, { createCases = true } = {}) => {
   if (!clinicId) {
     throw fail('A clinic context is required.', 400);
   }
@@ -63,7 +63,7 @@ export const listClinicFollowUps = async (clinicId) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    for (const visit of overdueVisits) {
+    if (createCases) for (const visit of overdueVisits) {
       const consent = await Consent.findOne({
         where: { mother_id: visit.mother_id, withdrawn_at: null },
         transaction,
