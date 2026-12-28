@@ -186,8 +186,8 @@ test('records a follow-up attempt and updates its case', async (t) => {
   assert.equal(auditData.new_value.status, 'IN_PROGRESS');
 });
 
-test('does not recreate a reminder already sent for the same visit date', async (t) => {
-  const existingReminder = { id: 99, status: 'sent' };
+test('reuses an existing scheduled reminder without creating a duplicate', async (t) => {
+  const existingReminder = { id: 99, status: 'scheduled', update: async function (values) { Object.assign(this, values); } };
   let createCalls = 0;
   const queriedOffsets = [];
 
