@@ -59,7 +59,7 @@ export const cancelScheduledReminders = async (visitIds, transaction) => {
     {
       where: {
         visit_id: { [Op.in]: visitIds },
-        status: 'scheduled',
+        status: { [Op.in]: ['scheduled', 'failed'] },
       },
       ...(transaction ? { transaction } : {}),
     }
