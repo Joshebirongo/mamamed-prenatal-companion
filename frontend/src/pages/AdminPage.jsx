@@ -86,7 +86,7 @@ export default function AdminPage() {
   return <div className="page-stack">
     <div className="page-heading"><div><p className="eyebrow">MAMAMED · PLATFORM</p><h1>{t('adminTitle')}</h1><p className="muted">{t('adminSubtitle')}</p></div><button className="button-secondary" style={buttonStyle} onClick={() => load()} disabled={loading}><RefreshCw size={16}/> {t('refresh')}</button></div>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      {tabs.map(([id, label, Icon]) => <button key={id} onClick={() => { setTab(id); load(id); }} className={tab === id ? 'button-primary' : 'button-secondary'} style={buttonStyle}><Icon size={16}/ >{t(label)}</button>)}
+      {tabs.map(([id, label, Icon]) => <button key={id} onClick={() => { setTab(id); load(id); }} className={tab === id ? 'button-primary' : 'button-secondary'} style={buttonStyle}><Icon size={16}/>{t(label)}</button>)}
     </div>
     {error && <div className="alert-error">{error}</div>}
     {notice && <div className="alert-info">{notice}</div>}
@@ -128,7 +128,7 @@ export default function AdminPage() {
     {tab === 'settings' && <section className="panel" style={{ padding: 18 }}>
       <h2>{t('operationalSettings')}</h2><p className="muted">Times use the server's configured timezone. Reminder delivery remains simulated in this MVP.</p>
       <form onSubmit={saveSettings} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 16, marginTop: 16 }}>
-        {Object.entries(settingsForm).map(([key, value]) => <label key={key} style={fieldStyle}>{({ REMINDER_SEND_HOUR: t('reminderSendHour'), FOLLOW_UP_MAX_ATTEMPTS: t('followUpMaxAttempts'), REMINDER_RETRY_LIMIT: t('reminderRetryLimit') })[key] || key}<input style={inputStyle} type="number" min={key === 'REMINDER_RETRY_LIMIT' ? 0 : 1} max={key === 'FOLLOW_UP_MAX_ATTEMPTS' ? 10 : key === 'REMINDER_RETRY_LIMIT' ? 5 : 23} value={value} onChange={e => setSettingsForm({ ...settingsForm, [key]: e.target.value })}/></label>)}
+        {Object.entries(settingsForm).map(([key, value]) => <label key={key} style={fieldStyle}>{({ REMINDER_SEND_HOUR: t('reminderSendHour'), FOLLOW_UP_MAX_ATTEMPTS: t('followUpMaxAttempts'), REMINDER_RETRY_LIMIT: t('reminderRetryLimit') })[key] || key}<input style={inputStyle} type="number" min={key === 'REMINDER_RETRY_LIMIT' || key.endsWith('_HOUR') ? 0 : 1} max={key === 'FOLLOW_UP_MAX_ATTEMPTS' ? 10 : key === 'REMINDER_RETRY_LIMIT' ? 5 : 23} value={value} onChange={e => setSettingsForm({ ...settingsForm, [key]: e.target.value })}/></label>)}
         <div><button className="button-primary" style={buttonStyle}>Save settings</button></div>
       </form>
     </section>}
