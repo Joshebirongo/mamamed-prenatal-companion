@@ -192,6 +192,10 @@ test('clinic reminder log and manager audit history are clinic-scoped and omit s
   assert.equal(reminders.status, 200);
   assert.ok(reminders.body.data.length > 0);
   assert.equal(reminders.body.data[0].visit.mother.full_name, 'Reminder Log Mother');
+  const scheduledOnly = await request(app).get('/api/visits/reminders?status=scheduled').set(auth(base.tokens.mgrA));
+  assert.ok(scheduledOnly.body.data.every(item => item.status === 'scheduled'));
+  const invalidStatus = await request(app).get('/api/visits/reminders?status=unknown').set(auth(base.tokens.mgrA));
+  assert.equal(invalidStatus.status, 400);
 
   const history = await request(app).get('/api/visits/audit-logs').set(auth(base.tokens.mgrA));
   assert.equal(history.status, 200);
