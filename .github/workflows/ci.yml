@@ -100,7 +100,7 @@ jobs:
         working-directory: backend
 
       - name: Run tests with coverage report
-        run: node --env-file=.env.test --test --experimental-test-coverage tests/**/*.test.js
+        run: node --env-file=.env.test --test --test-concurrency=1 --experimental-test-coverage tests/**/*.test.js
         working-directory: backend
 
   audit:
