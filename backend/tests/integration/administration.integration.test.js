@@ -263,3 +263,32 @@ test('calendar rules reject gestational weeks outside 1 to 42 and audit filters 
   const invalidFilter = await request(app).get('/api/visits/audit-logs?user_id=not-a-number').set(auth(base.tokens.mgrA));
   assert.equal(invalidFilter.status, 400);
 });
+
+
+test('failed reminder delivery is retried only up to the configured retry limit', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Reminder Retry Mother', phone: '+243812345684',
+    expected_due_date: futureDate(100), consent_given: true, consent_channel: 'SMS',
+  });
+  const models = await import('../../src/models/index.js');
+  const visit = await models.Visit.findOne({ where: { mother_id: created.body.data.mother.id } });
+  const reminder = await models.Reminder.findOne({ where: { visit_id: visit.id } });
+  await models.SystemSetting.create({ setting_key: 'REMINDER_RETRY_LIMIT', setting_value: '1', updated_by: base.users.admin.id });
+  await reminder.update({ status: 'failed', attempts: 1, scheduled_at: new Date(Date.now() - 60_000) });
+
+  const processed = await request(app).post('/api/visits/reminders/process').set(auth(base.tokens.hwA));
+  assert.equal(processed.status, 200);
+  assert.equal(processed.body.data.processed, 1);
+  const updated = await models.Reminder.findByPk(reminder.id);
+  assert.equal(updated.status, 'sent');
+  assert.equal(updated.attempts, 2);
+
+  await updated.update({ status: 'failed', attempts: 2, scheduled_at: new Date(Date.now() - 60_000) });
+  const exhausted = await request(app).post('/api/visits/reminders/process').set(auth(base.tokens.hwA));
+  assert.equal(exhausted.status, 200);
+  assert.equal(exhausted.body.data.processed, 0);
+  assert.equal((await models.Reminder.findByPk(reminder.id)).status, 'failed');
+});
