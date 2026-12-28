@@ -86,7 +86,7 @@ export default function AdminPage() {
   return <div className="page-stack">
     <div className="page-heading"><div><p className="eyebrow">MAMAMED · PLATFORM</p><h1>{t('adminTitle')}</h1><p className="muted">{t('adminSubtitle')}</p></div><button className="button-secondary" style={buttonStyle} onClick={() => load()} disabled={loading}><RefreshCw size={16}/> {t('refresh')}</button></div>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      {tabs.map(([id, label, Icon]) => <button key={id} onClick={() => { setTab(id); load(id); }} className={tab === id ? 'button-primary' : 'button-secondary'} style={buttonStyle}><Icon size={16}/>{label}</button>)}
+      {tabs.map(([id, label, Icon]) => <button key={id} onClick={() => { setTab(id); load(id); }} className={tab === id ? 'button-primary' : 'button-secondary'} style={buttonStyle}><Icon size={16}/ >{t(label)}</button>)}
     </div>
     {error && <div className="alert-error">{error}</div>}
     {notice && <div className="alert-info">{notice}</div>}
