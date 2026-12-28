@@ -23,7 +23,6 @@ const settingDefaults = {
   REMINDER_SEND_HOUR: '9',
   FOLLOW_UP_MAX_ATTEMPTS: '3',
   REMINDER_RETRY_LIMIT: '1',
-  FOLLOW_UP_GENERATION_HOUR: '8',
 };
 const safeUserAttributes = ['id', 'email', 'role_id', 'clinic_id', 'is_active', 'must_change_password', 'created_at'];
 
