@@ -202,3 +202,60 @@ test('clinic reminder log and manager audit history are clinic-scoped and omit s
   assert.equal(otherClinic.status, 200);
   assert.equal(otherClinic.body.data.length, 0);
 });
+
+
+test('wrong-number cases stay open for correction and rescheduled contact completes the follow-up', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Wrong Number Mother', phone: '+243812345682',
+    expected_due_date: futureDate(90), consent_given: true, consent_channel: 'SMS',
+  });
+  const motherId = created.body.data.mother.id;
+  const models = await import('../../src/models/index.js');
+  const visit = await models.Visit.findOne({ where: { mother_id: motherId } });
+  await visit.update({ scheduled_date: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10), status: 'ABSENT' });
+  const queue = await request(app).get('/api/visits/follow-ups').set(auth(base.tokens.hwA));
+  const caseId = queue.body.data[0].id;
+
+  for (let i = 0; i < 3; i += 1) {
+    const attempt = await request(app).post(`/api/visits/follow-ups/${caseId}/attempts`)
+      .set(auth(base.tokens.hwA)).send({ outcome: 'WRONG_NUMBER', level: 'PHONE_CALL' });
+    assert.equal(attempt.status, 201);
+  }
+  const openCase = await models.FollowUpCase.findByPk(caseId);
+  assert.equal(openCase.status, 'IN_PROGRESS');
+  assert.equal(openCase.attempts_count, 3);
+
+  const invalidReschedule = await request(app).post(`/api/visits/follow-ups/${caseId}/attempts`)
+    .set(auth(base.tokens.hwA)).send({ outcome: 'RESCHEDULED', level: 'PHONE_CALL' });
+  assert.equal(invalidReschedule.status, 400);
+
+  const newDate = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+  const rescheduled = await request(app).post(`/api/visits/follow-ups/${caseId}/attempts`)
+    .set(auth(base.tokens.hwA)).send({ outcome: 'RESCHEDULED', level: 'PHONE_CALL', new_date: newDate });
+  assert.equal(rescheduled.status, 201);
+  assert.equal((await models.FollowUpCase.findByPk(caseId)).status, 'RESOLVED');
+  assert.equal((await models.Visit.findByPk(visit.id)).scheduled_date, newDate);
+  assert.equal((await models.Visit.findByPk(visit.id)).status, 'POSTPONED');
+});
+
+test('calendar rules reject gestational weeks outside 1 to 42 and audit filters are applied', async () => {
+  await resetDatabase();
+  const base = await seedBase();
+  const invalid = await request(app).post('/api/admin/calendar-rules').set(auth(base.tokens.admin))
+    .send({ visit_type: 'ANTENATAL', label: 'Week 43', anchor: 'EDD', offset_days: 21 });
+  assert.equal(invalid.status, 400);
+
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Audit Filter Mother', phone: '+243812345683',
+    expected_due_date: futureDate(90), consent_given: true, consent_channel: 'SMS',
+  });
+  assert.equal(created.status, 201);
+  const history = await request(app).get('/api/visits/audit-logs?action=CREATE').set(auth(base.tokens.mgrA));
+  assert.equal(history.status, 200);
+  assert.ok(history.body.data.every(item => item.action === 'CREATE'));
+  const invalidFilter = await request(app).get('/api/visits/audit-logs?user_id=not-a-number').set(auth(base.tokens.mgrA));
+  assert.equal(invalidFilter.status, 400);
+});
