@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { Plus, RefreshCw, Users } from 'lucide-react';
+import api, { getErrorMessage } from '../services/api.js';
+
+export default function StaffPage() {
+  const [staff, setStaff] = useState([]);
+  const [email, setEmail] = useState('');
+  const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true); setError('');
+    try { setStaff((await api.get('/staff')).data.data || []); }
+    catch (e) { setError(getErrorMessage(e)); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const create = async (e) => {
+    e.preventDefault(); setError(''); setNotice(''); setTemporaryPassword('');
+    try {
+      const response = await api.post('/staff', { email });
+      setTemporaryPassword(response.data.data.temporary_password);
+      setNotice('Account created. Share the temporary password securely; it must be changed at first login.');
+      setEmail(''); await load();
+    } catch (e2) { setError(getErrorMessage(e2)); }
+  };
+  const toggle = async (person) => {
+    setError(''); setNotice('');
+    try {
+      await api.patch(`/staff/${person.id}`, { is_active: !person.is_active });
+      setNotice(`Account ${person.is_active ? 'deactivated' : 'activated'}.`);
+      await load();
+    } catch (e) { setError(getErrorMessage(e)); }
+  };
+
+  return <div className="page-stack">
+    <div className="page-heading"><div><p className="eyebrow">CLINIC WORKSPACE</p><h1>Staff accounts</h1><p className="muted">Create and deactivate health worker accounts for your clinic.</p></div><button className="button-secondary" onClick={load} disabled={loading}><RefreshCw size={16}/> Refresh</button></div>
+    {error && <div className="alert-error">{error}</div>}
+    {notice && <div className="alert-info">{notice}</div>}
+    {temporaryPassword && <section className="panel" style={{ padding: 16 }}><strong>Temporary password — copy it now</strong><code style={{ display: 'block', padding: 12, marginTop: 8, userSelect: 'all', fontSize: 16 }}>{temporaryPassword}</code></section>}
+    <section className="panel" style={{ padding: 18 }}>
+      <h2>Create a health worker account</h2>
+      <form onSubmit={create} style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap', marginTop: 14 }}>
+        <label style={{ display: 'grid', gap: 6, minWidth: 260 }}>Email address<input className="form-input" type="email" required value={email} onChange={e => setEmail(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border, #d8dee9)' }}/></label>
+        <button className="button-primary" type="submit"><Plus size={16}/> Create account</button>
+      </form>
+    </section>
+    <section className="panel" style={{ padding: 18 }}>
+      <div className="flex items-center gap-2"><Users size={18}/><h2>Clinic health workers</h2></div>
+      <div className="table-wrap"><table><thead><tr><th>Email</th><th>Status</th><th>Must change password</th><th>Action</th></tr></thead><tbody>
+        {loading ? <tr><td colSpan="4">Loading…</td></tr> : staff.map(person => <tr key={person.id}><td>{person.email}</td><td>{person.is_active ? 'Active' : 'Inactive'}</td><td>{person.must_change_password ? 'Yes' : 'No'}</td><td><button className="button-secondary" onClick={() => toggle(person)}>{person.is_active ? 'Deactivate' : 'Activate'}</button></td></tr>)}
+        {!loading && staff.length === 0 && <tr><td colSpan="4" className="empty-cell">No staff accounts found.</td></tr>}
+      </tbody></table></div>
+    </section>
+  </div>;
+}
