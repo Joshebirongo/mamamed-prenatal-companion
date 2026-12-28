@@ -10,6 +10,7 @@ import {
   Consent,
   AuditLog,
 } from '../models/index.js';
+import { getNumericSystemSetting } from './settingsService.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const isValidDateOnly = (value) => {
@@ -58,7 +59,7 @@ export const cancelScheduledReminders = async (visitIds, transaction) => {
     {
       where: {
         visit_id: { [Op.in]: visitIds },
-        status: 'scheduled',
+        status: { [Op.in]: ['scheduled', 'failed'] },
       },
       ...(transaction ? { transaction } : {}),
     }
@@ -74,30 +75,29 @@ export const scheduleVisitReminders = async (visit, transaction) => {
     return [];
   }
 
+  const sendHour = await getNumericSystemSetting('REMINDER_SEND_HOUR', 9, transaction);
   const reminders = [];
 
   for (const offset of [2, 1]) {
     const scheduledAt = new Date(
-      `${calculateVisitDate(visitData.scheduled_date, -offset)}T09:00:00.000Z`
+      `${calculateVisitDate(visitData.scheduled_date, -offset)}T${String(sendHour).padStart(2, '0')}:00:00.000Z`
     );
 
-    if (scheduledAt <= new Date()) {
-      continue;
-    }
+    if (scheduledAt <= new Date()) continue;
 
     const existingReminder = await Reminder.findOne({
       where: {
         visit_id: visitData.id,
         offset_days: offset,
-        scheduled_at: scheduledAt,
-        status: ['scheduled', 'sent'],
+        status: 'scheduled',
       },
       ...(transaction ? { transaction } : {}),
     });
 
-    // A reminder already scheduled or simulated as sent for this exact
-    // visit date must not be recreated when calendar generation is repeated.
     if (existingReminder) {
+      if (new Date(existingReminder.scheduled_at).getTime() !== scheduledAt.getTime()) {
+        await existingReminder.update({ scheduled_at: scheduledAt }, transaction ? { transaction } : {});
+      }
       reminders.push(existingReminder);
       continue;
     }
@@ -110,7 +110,7 @@ export const scheduleVisitReminders = async (visit, transaction) => {
         status: 'scheduled',
         attempts: 0,
       },
-      ...(transaction ? [{ transaction }] : [{}])
+      transaction ? { transaction } : {}
     );
 
     reminders.push(reminder);

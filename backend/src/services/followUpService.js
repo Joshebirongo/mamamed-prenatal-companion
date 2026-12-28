@@ -10,6 +10,8 @@ import {
   AuditLog,
   User,
 } from '../models/index.js';
+import { cancelScheduledReminders, scheduleVisitReminders } from './calendarService.js';
+import { getNumericSystemSetting } from './settingsService.js';
 
 const fail = (message, statusCode) =>
   Object.assign(new Error(message), { statusCode });
@@ -19,6 +21,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const allowedOutcomes = [
   'CONTACTED',
   'NO_ANSWER',
+  'WRONG_NUMBER',
   'RESCHEDULED',
   'REFERRED',
   'DECLINED',
@@ -36,7 +39,7 @@ const allowedLevels = [
  * Creates one open follow-up case for each overdue, unresolved visit
  * in the authenticated clinic. Existing cases are never duplicated.
  */
-export const listClinicFollowUps = async (clinicId) => {
+export const listClinicFollowUps = async (clinicId, { createCases = true } = {}) => {
   if (!clinicId) {
     throw fail('A clinic context is required.', 400);
   }
@@ -45,7 +48,7 @@ export const listClinicFollowUps = async (clinicId) => {
     const overdueVisits = await Visit.findAll({
       where: {
         scheduled_date: { [Op.lt]: today() },
-        status: ['PLANNED', 'POSTPONED', 'ABSENT'],
+        status: 'ABSENT',
       },
       include: [{
         model: Mother,
@@ -60,7 +63,7 @@ export const listClinicFollowUps = async (clinicId) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    for (const visit of overdueVisits) {
+    if (createCases) for (const visit of overdueVisits) {
       const consent = await Consent.findOne({
         where: { mother_id: visit.mother_id, withdrawn_at: null },
         transaction,
@@ -81,14 +84,14 @@ export const listClinicFollowUps = async (clinicId) => {
     }
 
     return FollowUpCase.findAll({
-      where: { status: { [Op.notIn]: ['CLOSED', 'RESOLVED'] } },
+      where: { status: { [Op.in]: ['OPEN', 'IN_PROGRESS'] } },
       include: [{
         model: Visit,
         as: 'visit',
         required: true,
         where: {
           scheduled_date: { [Op.lt]: today() },
-          status: ['PLANNED', 'POSTPONED', 'ABSENT'],
+          status: 'ABSENT',
         },
         include: [{
           model: Mother,
@@ -110,9 +113,44 @@ export const listClinicFollowUps = async (clinicId) => {
           attributes: ['id', 'email'],
         }],
       }],
-      order: [['opened_at', 'DESC']],
+      order: [[{ model: Visit, as: 'visit' }, 'scheduled_date', 'ASC']],
       transaction,
     });
+  });
+};
+
+
+/** Visits whose status still needs confirmation; these are not missed visits. */
+export const listClinicVisitsToConfirm = async (clinicId) => {
+  if (!clinicId) throw fail('A clinic context is required.', 400);
+  return Visit.findAll({
+    where: { scheduled_date: { [Op.lt]: today() }, status: ['PLANNED', 'POSTPONED'] },
+    include: [{
+      model: Mother, as: 'mother', required: true,
+      where: { clinic_id: clinicId, status: 'ACTIVE' },
+      attributes: ['id', 'full_name', 'phone', 'clinic_id'],
+    }],
+    order: [['scheduled_date', 'ASC']],
+  });
+};
+
+/** Clinic managers can review cases closed as not reached after the configured limit. */
+export const listNotReachedFollowUps = async (clinicId) => {
+  if (!clinicId) throw fail('A clinic context is required.', 400);
+  return FollowUpCase.findAll({
+    where: { status: 'NOT_REACHED' },
+    include: [{
+      model: Visit, as: 'visit', required: true,
+      include: [{
+        model: Mother, as: 'mother', required: true,
+        where: { clinic_id: clinicId },
+        attributes: ['id', 'full_name', 'phone', 'clinic_id'],
+      }],
+    }, {
+      model: FollowUpAttempt, as: 'attempts', required: false,
+      include: [{ model: User, as: 'attemptedBy', attributes: ['id', 'email'] }],
+    }],
+    order: [[{ model: Visit, as: 'visit' }, 'scheduled_date', 'ASC']],
   });
 };
 
@@ -151,7 +189,7 @@ export const recordFollowUpAttempt = async (
         required: true,
         where: {
           scheduled_date: { [Op.lt]: today() },
-          status: ['PLANNED', 'POSTPONED', 'ABSENT'],
+          status: 'ABSENT',
         },
         include: [{
           model: Mother,
@@ -171,7 +209,7 @@ export const recordFollowUpAttempt = async (
       throw fail('Follow-up case not found.', 404);
     }
 
-    if (followUpCase.status === 'CLOSED' || followUpCase.status === 'RESOLVED') {
+    if (['CLOSED', 'RESOLVED', 'NOT_REACHED'].includes(followUpCase.status)) {
       throw fail('This follow-up case is already closed.', 409);
     }
 
@@ -199,12 +237,34 @@ export const recordFollowUpAttempt = async (
       attempted_at: attemptedAt,
     }, { transaction });
 
-    const nextStatus = outcome === 'RESOLVED' ? 'RESOLVED' : 'IN_PROGRESS';
+    const nextCount = Number(followUpCase.attempts_count || 0) + 1;
+    const maxAttempts = await getNumericSystemSetting('FOLLOW_UP_MAX_ATTEMPTS', 3, transaction);
+
+    if (outcome === 'RESCHEDULED') {
+      const newDate = data?.new_date;
+      const parsed = typeof newDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(newDate)
+        ? new Date(`${newDate}T00:00:00.000Z`) : null;
+      if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== newDate || newDate <= today()) {
+        throw fail('A valid future new_date is required for a rescheduled appointment.', 400);
+      }
+      await cancelScheduledReminders([followUpCase.visit.id], transaction);
+      await followUpCase.visit.update({
+        original_date: followUpCase.visit.original_date || followUpCase.visit.scheduled_date,
+        scheduled_date: newDate,
+        status: 'POSTPONED',
+        updated_by: user.id,
+      }, { transaction });
+      await scheduleVisitReminders(followUpCase.visit, transaction);
+    }
+
+    const completed = ['RESCHEDULED', 'DECLINED', 'RESOLVED'].includes(outcome);
+    const notReached = outcome === 'NO_ANSWER' && nextCount >= maxAttempts;
+    const nextStatus = completed ? 'RESOLVED' : notReached ? 'NOT_REACHED' : 'IN_PROGRESS';
 
     await followUpCase.update({
-      attempts_count: Number(followUpCase.attempts_count || 0) + 1,
+      attempts_count: nextCount,
       status: nextStatus,
-      closed_at: outcome === 'RESOLVED' ? attemptedAt : null,
+      closed_at: completed || notReached ? attemptedAt : null,
     }, { transaction });
 
     await AuditLog.create({
@@ -215,7 +275,9 @@ export const recordFollowUpAttempt = async (
       old_value: { status: previousStatus },
       new_value: {
         status: nextStatus,
+        attempts_count: nextCount,
         outcome,
+        requires_phone_correction: outcome === 'WRONG_NUMBER',
         level,
         attempt_id: attempt.id,
       },

@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { getNumericSystemSetting } from './settingsService.js';
 
 import sequelize from '../config/database.js';
 import {
@@ -24,10 +25,14 @@ export const processClinicReminders = async (clinicId, userId = null) => {
   }
 
   return sequelize.transaction(async (transaction) => {
+    const retryLimit = await getNumericSystemSetting('REMINDER_RETRY_LIMIT', 1, transaction);
     const dueReminders = await Reminder.findAll({
       where: {
-        status: 'scheduled',
         scheduled_at: { [Op.lte]: new Date() },
+        [Op.or]: [
+          { status: 'scheduled' },
+          { status: 'failed', attempts: { [Op.lte]: retryLimit } },
+        ],
       },
       include: [{
         model: Visit,
@@ -54,6 +59,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
     const results = [];
 
     for (const reminder of dueReminders) {
+      const previousStatus = reminder.status;
       if (reminder.visit.scheduled_date < today()) {
         await reminder.update({ status: 'cancelled' }, { transaction });
         await AuditLog.create({
@@ -61,7 +67,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
           action: 'CANCEL_REMINDER',
           entity: 'REMINDER',
           entity_id: reminder.id,
-          old_value: { status: 'scheduled' },
+          old_value: { status: previousStatus },
           new_value: { status: 'cancelled', reason: 'VISIT_DATE_PASSED' },
         }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
@@ -84,7 +90,7 @@ export const processClinicReminders = async (clinicId, userId = null) => {
           action: 'CANCEL_REMINDER',
           entity: 'REMINDER',
           entity_id: reminder.id,
-          old_value: { status: 'scheduled' },
+          old_value: { status: previousStatus },
           new_value: { status: 'cancelled', reason: 'CONSENT_INACTIVE' },
         }, { transaction });
         results.push({ reminder_id: reminder.id, status: 'cancelled' });
@@ -101,10 +107,10 @@ export const processClinicReminders = async (clinicId, userId = null) => {
 
       await AuditLog.create({
         user_id: userId,
-        action: 'SIMULATE_REMINDER_DELIVERY',
+        action: previousStatus === 'failed' ? 'RETRY_REMINDER_DELIVERY' : 'SIMULATE_REMINDER_DELIVERY',
         entity: 'REMINDER',
         entity_id: reminder.id,
-        old_value: { status: 'scheduled' },
+        old_value: { status: previousStatus, attempts: reminder.attempts },
         new_value: {
           status: 'sent',
           delivery: 'SIMULATED',
@@ -125,5 +131,51 @@ export const processClinicReminders = async (clinicId, userId = null) => {
       processed: results.length,
       results,
     };
+  });
+};
+
+
+/** Read-only reminder delivery history for one clinic. */
+export const listClinicReminderLog = async (clinicId, limit = 100, filters = {}) => {
+  if (!clinicId) throw fail('A clinic context is required.', 400);
+  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
+  const where = {};
+  if (filters.status) {
+    const status = String(filters.status).toLowerCase();
+    if (!['scheduled', 'sent', 'failed', 'cancelled'].includes(status)) {
+      throw fail('status must be scheduled, sent, failed, or cancelled.', 400);
+    }
+    where.status = status;
+  }
+  const range = {};
+  if (filters.from) {
+    const from = new Date(`${filters.from}T00:00:00.000Z`);
+    if (Number.isNaN(from.getTime())) throw fail('from must be a valid date.', 400);
+    range[Op.gte] = from;
+  }
+  if (filters.to) {
+    const to = new Date(`${filters.to}T23:59:59.999Z`);
+    if (Number.isNaN(to.getTime())) throw fail('to must be a valid date.', 400);
+    range[Op.lte] = to;
+  }
+  if (Object.keys(range).length) where.scheduled_at = range;
+  return Reminder.findAll({
+    where,
+    attributes: ['id', 'offset_days', 'scheduled_at', 'status', 'attempts', 'sent_at', 'created_at'],
+    include: [{
+      model: Visit,
+      as: 'visit',
+      required: true,
+      attributes: ['id', 'visit_type', 'scheduled_date'],
+      include: [{
+        model: Mother,
+        as: 'mother',
+        required: true,
+        where: { clinic_id: clinicId },
+        attributes: ['id', 'full_name'],
+      }],
+    }],
+    order: [['scheduled_at', 'DESC']],
+    limit: safeLimit,
   });
 };

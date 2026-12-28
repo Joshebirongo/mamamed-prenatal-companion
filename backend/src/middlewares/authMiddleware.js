@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { User, Role } from '../models/index.js';
+import { User, Role, Clinic } from '../models/index.js';
 
 export const authenticate = async (req, res, next) => {
   const header = req.headers.authorization;
@@ -7,9 +7,13 @@ export const authenticate = async (req, res, next) => {
   try {
     if (!process.env.JWT_SECRET) return next(new Error('JWT configuration is missing.'));
     const decoded = jwt.verify(header.slice(7).trim(), process.env.JWT_SECRET);
-    const user = await User.findByPk(decoded.id, { include: [{ model: Role, as: 'role', attributes: ['id', 'name'] }] });
+    const user = await User.findByPk(decoded.id, { include: [
+      { model: Role, as: 'role', attributes: ['id', 'name'] },
+      { model: Clinic, as: 'clinic', attributes: ['id', 'is_active'], required: false },
+    ] });
     if (!user) return res.status(401).json({ status: 'error', message: 'Invalid or expired authentication token.' });
     if (!user.is_active) return res.status(403).json({ status: 'error', message: 'This account is inactive.' });
+    if (user.clinic_id && (!user.clinic || !user.clinic.is_active)) return res.status(403).json({ status: 'error', message: 'This clinic is inactive.' });
     const changePasswordRequest = req.method === 'POST' && req.originalUrl.split('?')[0] === '/api/auth/change-password';
     if (user.locked_until && new Date(user.locked_until) > new Date() && !changePasswordRequest) return res.status(423).json({ status: 'error', message: 'Account temporarily locked. Try again later.' });
     if (user.must_change_password && !changePasswordRequest) {

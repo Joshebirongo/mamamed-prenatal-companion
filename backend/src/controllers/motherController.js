@@ -1,3 +1,4 @@
+import { AuditLog } from '../models/index.js';
 import {
     registerMother,
     getMothersByClinic,
@@ -29,6 +30,7 @@ export const createMother = async (req, res) => {
 export const listMothers = async (req, res) => {
     try {
         const mothers = await getMothersByClinic(req.user.clinicId);
+        await AuditLog.create({ user_id: req.user.id, action: 'VIEW_MOTHERS', entity: 'MOTHER_LIST' });
 
         return res.status(200).json({
             status: 'success',
@@ -43,6 +45,7 @@ export const listMothers = async (req, res) => {
 export const showMother = async (req, res) => {
     try {
         const mother = await getMotherById(req.params.id, req.user.clinicId);
+        await AuditLog.create({ user_id: req.user.id, action: 'VIEW_MOTHER', entity: 'MOTHER', entity_id: req.params.id });
 
         return res.status(200).json({
             status: 'success',

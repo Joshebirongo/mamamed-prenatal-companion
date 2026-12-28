@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Op } from 'sequelize';
 
 import {
   authenticate,
@@ -6,11 +7,13 @@ import {
   authorizeClinic,
   validateNumericId,
 } from '../middlewares/authMiddleware.js';
-import { Mother, Visit } from '../models/index.js';
-import { processClinicReminders } from '../services/reminderService.js';
+import { Mother, Visit, User, AuditLog } from '../models/index.js';
+import { processClinicReminders, listClinicReminderLog } from '../services/reminderService.js';
 import {
   listClinicFollowUps,
   recordFollowUpAttempt,
+  listClinicVisitsToConfirm,
+  listNotReachedFollowUps,
 } from '../services/followUpService.js';
 import {
   listMotherVisits,
@@ -47,6 +50,53 @@ const sendError = (res, error) =>
 router.use(authenticate, authorize(...staff));
 
 
+router.get('/reminders', async (req, res) => {
+  try {
+    const reminders = await listClinicReminderLog(req.user.clinicId, req.query.limit, req.query);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_REMINDER_LOG', entity: 'REMINDER_LOG' });
+    return res.json({ status: 'success', data: reminders });
+  } catch (error) { return sendError(res, error); }
+});
+
+router.get('/audit-logs', authorize('CLINIC_MANAGER'), async (req, res) => {
+  try {
+    const staff = await User.findAll({
+      where: { clinic_id: req.user.clinicId },
+      attributes: ['id'],
+    });
+    const userIds = staff.map((person) => person.id);
+    if (req.query.user_id && !/^\d+$/.test(String(req.query.user_id))) {
+      return res.status(400).json({ status: 'error', message: 'user_id must be numeric.' });
+    }
+    const scopedIds = req.query.user_id
+      ? userIds.filter((id) => Number(id) === Number(req.query.user_id))
+      : userIds;
+    const where = { user_id: { [Op.in]: scopedIds } };
+    if (req.query.action) where.action = String(req.query.action).slice(0, 60);
+    const dateRange = {};
+    if (req.query.from) {
+      const from = new Date(`${req.query.from}T00:00:00.000Z`);
+      if (Number.isNaN(from.getTime())) return res.status(400).json({ status: 'error', message: 'from must be a valid date.' });
+      dateRange[Op.gte] = from;
+    }
+    if (req.query.to) {
+      const to = new Date(`${req.query.to}T23:59:59.999Z`);
+      if (Number.isNaN(to.getTime())) return res.status(400).json({ status: 'error', message: 'to must be a valid date.' });
+      dateRange[Op.lte] = to;
+    }
+    if (Object.keys(dateRange).length) where.created_at = dateRange;
+    const logs = scopedIds.length ? await AuditLog.findAll({
+      where,
+      attributes: ['id', 'user_id', 'action', 'entity', 'created_at'],
+      include: [{ model: User, as: 'user', attributes: ['email'], required: false }],
+      order: [['created_at', 'DESC']],
+      limit: 100,
+    }) : [];
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_CLINIC_AUDIT_LOG', entity: 'AUDIT_LOG' });
+    return res.json({ status: 'success', data: logs });
+  } catch (error) { return sendError(res, error); }
+});
+
 router.post('/reminders/process', authorize(...worker), async (req, res) => {
   try {
     const result = await processClinicReminders(req.user.clinicId, req.user.id);
@@ -61,9 +111,26 @@ router.post('/reminders/process', authorize(...worker), async (req, res) => {
   }
 });
 
+router.get('/status-to-confirm', async (req, res) => {
+  try {
+    const visits = await listClinicVisitsToConfirm(req.user.clinicId);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_STATUS_TO_CONFIRM', entity: 'VISIT_LIST' });
+    return res.json({ status: 'success', data: visits });
+  } catch (error) { return sendError(res, error); }
+});
+
+router.get('/follow-ups/not-reached', authorize('CLINIC_MANAGER'), async (req, res) => {
+  try {
+    const cases = await listNotReachedFollowUps(req.user.clinicId);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_NOT_REACHED_CASES', entity: 'FOLLOW_UP_CASE' });
+    return res.json({ status: 'success', data: cases });
+  } catch (error) { return sendError(res, error); }
+});
+
 router.get('/follow-ups', async (req, res) => {
   try {
-    const followUps = await listClinicFollowUps(req.user.clinicId);
+    const followUps = await listClinicFollowUps(req.user.clinicId, { createCases: req.user.role === 'HEALTH_WORKER' });
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_FOLLOW_UPS', entity: 'FOLLOW_UP_CASE' });
 
     return res.json({
       status: 'success',
@@ -98,6 +165,7 @@ router.get('/mother/:motherId', validateNumericId('motherId'), async (req, res) 
       req.params.motherId,
       req.user.clinicId
     );
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_VISIT_CALENDAR', entity: 'MOTHER', entity_id: req.params.motherId });
 
     return res.json({
       status: 'success',
@@ -114,6 +182,7 @@ router.get('/:id', validateNumericId('id'), clinicGuard, async (req, res) => {
       req.params.id,
       req.user.clinicId
     );
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_VISIT', entity: 'VISIT', entity_id: req.params.id });
 
     return res.json({
       status: 'success',

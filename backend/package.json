@@ -12,9 +12,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --test \"tests/**/*.test.js\"",
+    "test": "node --env-file=.env.test --test --test-concurrency=1 \"tests/**/*.test.js\"",
     "db:migrate-reminders": "node src/scripts/migrateReminderHistory.js",
-    "seed:calendar": "node src/scripts/seedCalendarRules.js"
+    "seed:calendar": "node src/scripts/seedCalendarRules.js",
+    "seed:admin": "node src/scripts/seedInitialAdmin.js",
+    "coverage": "node --env-file=.env.test --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.js\""
   },
   "devDependencies": {
     "nodemon": "^3.1.14",
