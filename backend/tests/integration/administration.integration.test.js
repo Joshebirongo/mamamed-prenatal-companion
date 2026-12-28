@@ -150,3 +150,55 @@ test('MVP follow-up rules: unconfirmed visits stay separate and unsuccessful att
   assert.equal(managerView.status, 200);
   assert.equal(managerView.body.data.length, 1);
 });
+
+
+test('MVP consent deletion removes the full patient data graph and retains anonymous audit metadata', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Deletion Request Mother', phone: '+243812345680',
+    expected_due_date: futureDate(70), consent_given: true, consent_channel: 'SMS',
+  });
+  assert.equal(created.status, 201);
+  const motherId = created.body.data.mother.id;
+  const visitsBefore = await (await import('../../src/models/index.js')).Visit.count({ where: { mother_id: motherId } });
+  assert.ok(visitsBefore > 0);
+
+  const deleted = await request(app).delete(`/api/mothers/${motherId}`).set(auth(base.tokens.hwA));
+  assert.equal(deleted.status, 200);
+  const models = await import('../../src/models/index.js');
+  assert.equal(await models.Mother.count({ where: { id: motherId } }), 0);
+  assert.equal(await models.Consent.count({ where: { mother_id: motherId } }), 0);
+  assert.equal(await models.Visit.count({ where: { mother_id: motherId } }), 0);
+  assert.equal(await models.Reminder.count(), 0);
+  const audit = await models.AuditLog.findOne({ where: { action: 'DELETE_MOTHER_RECORD' } });
+  assert.ok(audit);
+  assert.equal(audit.entity_id, null);
+  assert.deepEqual(audit.new_value, { record_deleted: true, clinic_id: base.clinics.clinicA.id });
+});
+
+test('clinic reminder log and manager audit history are clinic-scoped and omit sensitive field values', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Reminder Log Mother', phone: '+243812345681',
+    expected_due_date: futureDate(80), consent_given: true, consent_channel: 'SMS',
+  });
+  assert.equal(created.status, 201);
+
+  const reminders = await request(app).get('/api/visits/reminders').set(auth(base.tokens.mgrA));
+  assert.equal(reminders.status, 200);
+  assert.ok(reminders.body.data.length > 0);
+  assert.equal(reminders.body.data[0].visit.mother.full_name, 'Reminder Log Mother');
+
+  const history = await request(app).get('/api/visits/audit-logs').set(auth(base.tokens.mgrA));
+  assert.equal(history.status, 200);
+  assert.ok(history.body.data.some(item => item.action === 'CREATE'));
+  assert.equal(Object.hasOwn(history.body.data[0], 'old_value'), false);
+
+  const otherClinic = await request(app).get('/api/visits/reminders').set(auth(base.tokens.hwB));
+  assert.equal(otherClinic.status, 200);
+  assert.equal(otherClinic.body.data.length, 0);
+});
