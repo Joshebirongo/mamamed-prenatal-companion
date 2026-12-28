@@ -1,4 +1,4 @@
-import {Activity,CalendarDays,HeartHandshake,LayoutDashboard,MessageCircle,Users,Baby,X,ShieldCheck} from 'lucide-react';
+import {Activity,CalendarDays,HeartHandshake,LayoutDashboard,MessageCircle,Users,Baby,X,ShieldCheck,UserCog} from 'lucide-react';
 import {NavLink} from 'react-router-dom';
 import {usePreferences} from '../../context/PreferencesContext.jsx';
 import {useAuth} from '../../context/AuthContext.jsx';
@@ -16,7 +16,7 @@ export default function Sidebar({open,onClose}) {
     {to:'/reminders',label:t('reminders'),icon:MessageCircle},
   ];
   const adminLinks=[{to:'/admin',label:'Administration',icon:ShieldCheck}];
-  const links=isAdmin?adminLinks:clinicLinks;
+  const links=isAdmin?adminLinks:user?.role==='CLINIC_MANAGER'?[...clinicLinks,{to:'/staff',label:'Staff accounts',icon:UserCog}]:clinicLinks;
   return <aside className={`sidebar ${open?'sidebar-open':''}`}>
     <div className="sidebar-brand">
       <span className="brand-mark"><Baby size={24}/></span>
