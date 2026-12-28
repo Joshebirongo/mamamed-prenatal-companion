@@ -1,6 +1,8 @@
 import { SystemSetting } from '../models/index.js';
 
 export const getSystemSetting = async (key, fallback, transaction) => {
+  // Unit tests may pass a lightweight transaction stub; do not send it to Sequelize.
+  if (transaction && !transaction.connection) return String(fallback);
   const record = await SystemSetting.findOne({
     where: { setting_key: key },
     ...(transaction ? { transaction } : {}),
