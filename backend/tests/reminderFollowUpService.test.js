@@ -194,7 +194,7 @@ test('does not recreate a reminder already sent for the same visit date', async 
   t.mock.method(Consent, 'findOne', async () => ({ id: 8 }));
   t.mock.method(Reminder, 'findOne', async ({ where }) => {
     queriedOffsets.push(where.offset_days);
-    assert.deepEqual(where.status, ['scheduled', 'sent']);
+    assert.equal(where.status, 'scheduled');
     return existingReminder;
   });
   t.mock.method(Reminder, 'create', async () => {
@@ -276,4 +276,22 @@ test('cancels pending reminders when a visit is marked absent', async (t) => {
 
   assert.equal(visit.status, 'ABSENT');
   assert.equal(reminderUpdate.status, 'cancelled');
+});
+
+
+test('creates a new scheduled reminder while preserving a previously sent reminder', async (t) => {
+  let createCalls = 0;
+  t.mock.method(Consent, 'findOne', async () => ({ id: 9 }));
+  t.mock.method(Reminder, 'findOne', async () => null);
+  t.mock.method(Reminder, 'create', async (data) => ({ id: ++createCalls, ...data }));
+
+  const reminders = await scheduleVisitReminders({
+    id: 71,
+    mother_id: 171,
+    scheduled_date: '2099-01-01',
+  });
+
+  assert.equal(reminders.length, 2);
+  assert.equal(createCalls, 2);
+  assert.ok(reminders.every((reminder) => reminder.status === 'scheduled'));
 });
