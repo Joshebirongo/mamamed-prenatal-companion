@@ -14,7 +14,8 @@
     "dev": "nodemon src/server.js",
     "test": "node --env-file=.env.test --test \"tests/**/*.test.js\"",
     "db:migrate-reminders": "node src/scripts/migrateReminderHistory.js",
-    "seed:calendar": "node src/scripts/seedCalendarRules.js"
+    "seed:calendar": "node src/scripts/seedCalendarRules.js",
+    "seed:admin": "node src/scripts/seedInitialAdmin.js"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",
