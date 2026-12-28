@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import app from '../../src/app.js';
-import { resetDatabase, seedBase, ensureCalendarRules, User, Clinic, CalendarRule, SystemSetting } from './helpers.js';
+import { resetDatabase, seedBase, ensureCalendarRules, futureDate, pastDate, User, Clinic, CalendarRule, SystemSetting } from './helpers.js';
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
