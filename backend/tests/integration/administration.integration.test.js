@@ -106,3 +106,47 @@ test('MVP clinic manager can create and deactivate only their own health workers
   assert.equal(await Clinic.count(), 2);
   assert.ok(await CalendarRule.count() > 0);
 });
+
+
+test('MVP follow-up rules: unconfirmed visits stay separate and unsuccessful attempts stop at the configured limit', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const mother = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Follow-up Rule Mother', phone: '+243812345679',
+    expected_due_date: futureDate(60), consent_given: true, consent_channel: 'SMS',
+  });
+  assert.equal(mother.status, 201);
+  const visits = await request(app).get(`/api/visits/mother/${mother.body.data.mother.id}`).set(auth(base.tokens.hwA));
+  const visitId = visits.body.data[0].id;
+
+  await (await import('../../src/models/index.js')).Visit.update(
+    { scheduled_date: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10), status: 'PLANNED' },
+    { where: { id: visitId } },
+  );
+  const confirmation = await request(app).get('/api/visits/status-to-confirm').set(auth(base.tokens.hwA));
+  assert.equal(confirmation.status, 200);
+  assert.ok(confirmation.body.data.some(v => Number(v.id) === Number(visitId)));
+  const noMissedCase = await request(app).get('/api/visits/follow-ups').set(auth(base.tokens.hwA));
+  assert.equal(noMissedCase.body.data.length, 0);
+
+  const { Visit } = await import('../../src/models/index.js');
+  await Visit.update({ status: 'ABSENT' }, { where: { id: visitId } });
+  const queue = await request(app).get('/api/visits/follow-ups').set(auth(base.tokens.hwA));
+  assert.equal(queue.status, 200);
+  const caseId = queue.body.data[0].id;
+  for (let i = 0; i < 3; i += 1) {
+    const attempt = await request(app).post(`/api/visits/follow-ups/${caseId}/attempts`)
+      .set(auth(base.tokens.hwA)).send({ outcome: 'NO_ANSWER', level: 'PHONE_CALL' });
+    assert.equal(attempt.status, 201);
+  }
+  const { FollowUpCase } = await import('../../src/models/index.js');
+  const closed = await FollowUpCase.findByPk(caseId);
+  assert.equal(closed.status, 'NOT_REACHED');
+  assert.equal(closed.attempts_count, 3);
+  const daily = await request(app).get('/api/visits/follow-ups').set(auth(base.tokens.hwA));
+  assert.equal(daily.body.data.length, 0);
+  const managerView = await request(app).get('/api/visits/follow-ups/not-reached').set(auth(base.tokens.mgrA));
+  assert.equal(managerView.status, 200);
+  assert.equal(managerView.body.data.length, 1);
+});
