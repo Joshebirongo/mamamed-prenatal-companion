@@ -15,11 +15,12 @@ The backend loads environment variables from the repository-root `.env` by defau
 
 ## Database setup
 
-The PostgreSQL schema remains in `docs/resources/schema/schema.sql` at the repository root. Start the root Docker Compose database and apply the schema from the repository root:
+The PostgreSQL schema remains in `docs/resources/schema/schema.sql` at the repository root. Before running `seed:admin`, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in the private root `.env`. The command creates the role catalog and the first system administrator only if no administrator exists; the account must change its password at first login. Start the root Docker Compose database and apply the schema from the repository root:
 
 ```bash
 docker compose up -d
 docker compose exec -T postgres psql -U postgres -d mamamed_db < docs/resources/schema/schema.sql
+npm --prefix backend run seed:admin
 npm --prefix backend run seed:calendar
 npm --prefix backend run db:migrate-reminders
 ```
