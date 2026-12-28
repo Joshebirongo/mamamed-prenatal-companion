@@ -3,7 +3,9 @@ import dotenv from 'dotenv';
 
 // The root .env is shared with Docker Compose; deployment environments
 // should inject variables directly instead of relying on a local .env file.
-dotenv.config({ path: process.env.ENV_FILE || '../.env' });
+if (process.env.NODE_ENV !== 'test') {
+    dotenv.config({ path: process.env.ENV_FILE || '../.env' });
+}
 
 const sequelize = new Sequelize(
     process.env.DB_NAME,
