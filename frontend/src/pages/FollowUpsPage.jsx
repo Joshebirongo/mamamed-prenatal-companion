@@ -37,6 +37,7 @@ export default function FollowUpsPage() {
   useEffect(() => { load(); }, [user?.role]);
 
   const date = (value) => value ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`)) : '—';
+  const daysElapsed = (value) => value ? Math.max(0, Math.floor((Date.now() - new Date(`${value}T00:00:00Z`).getTime()) / 86400000)) : 0;
   const outcomeLabel = (value) => ({ CONTACTED: t('contacted'), NO_ANSWER: t('noAnswer'), WRONG_NUMBER: 'Wrong number', RESCHEDULED: t('rescheduled'), REFERRED: t('referred'), DECLINED: t('declined'), RESOLVED: t('resolved') }[value] || value);
   const levelLabel = (value) => ({ PHONE_CALL: t('phoneCall'), SMS: t('sms'), WHATSAPP: t('whatsapp'), IN_PERSON: t('inPerson') }[value] || value);
   const caseStatus = (value) => ({ OPEN: t('open'), IN_PROGRESS: t('inProgress'), RESOLVED: t('resolved'), NOT_REACHED: 'Not reached', CLOSED: t('closed') }[value] || value);
@@ -67,7 +68,7 @@ export default function FollowUpsPage() {
       <div className="followup-grid">{loading ? <div className="panel empty-cell">{t('loading')}</div> : cases.map(item => <article className="panel followup-card" key={item.id}>
         <div className="flex-between"><span className="status-chip status-warn">{caseStatus(item.status)}</span><span className="muted text-xs">#{item.id}</span></div>
         <h2>{item.visit?.mother?.full_name || t('mother')}</h2><p className="muted">{item.visit?.mother?.phone}</p>
-        <div className="followup-meta"><span>◷ {date(item.visit?.scheduled_date)}</span><span>{item.attempts_count || 0} {t('attempts')}</span></div>
+        <div className="followup-meta"><span>◷ {date(item.visit?.scheduled_date)}</span><span>{daysElapsed(item.visit?.scheduled_date)} days elapsed</span><span>{item.attempts_count || 0} {t('attempts')}</span></div>
         {item.attempts?.length > 0 && <div className="attempt-history"><strong>{t('latestAttempt')}</strong><span>{outcomeLabel(item.attempts[item.attempts.length - 1].outcome)} · {levelLabel(item.attempts[item.attempts.length - 1].level)}</span></div>}
         {user?.role === 'HEALTH_WORKER' && <button className="button-primary w-full mt-4" onClick={() => { setActive(item); setOutcome('CONTACTED'); }}><PhoneCall size={16}/>{t('recordAttempt')}</button>}
       </article>)}
@@ -83,9 +84,9 @@ export default function FollowUpsPage() {
     {active && <div className="modal-backdrop"><form className="panel modal-card form-stack" onSubmit={submit}>
       <h2>{t('recordAttempt')}</h2><p className="muted">{active.visit?.mother?.full_name}</p>
       <label>{t('outcome')}<select value={outcome} onChange={e => setOutcome(e.target.value)}>{outcomes.map(value => <option key={value} value={value}>{outcomeLabel(value)}</option>)}</select></label>
-      {outcome === 'RESCHEDULED' && <label>New appointment date<input type="date" required min={new Date().toISOString().slice(0, 10)} value={newDate} onChange={e => setNewDate(e.target.value)}/></label>}
+      {outcome === 'RESCHEDULED' && <label>New appointment date<input type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={newDate} onChange={e => setNewDate(e.target.value)}/></label>}
       <label>{t('contactMethod')}<select value={level} onChange={e => setLevel(e.target.value)}>{levels.map(value => <option key={value} value={value}>{levelLabel(value)}</option>)}</select></label>
-      <label>{t('note')}<textarea rows="3" maxLength="2000" value={note} onChange={e => setNote(e.target.value)}/></label>
+      <label>{t('note')}<textarea rows="3" maxLength="2000" value={note} onChange={e => setNote(e.target.value)}/><small className="helper-text">Record the contact outcome only. Do not include medical or other sensitive health details.</small></label>
       <div className="form-actions"><button type="button" className="button-secondary" onClick={() => setActive(null)}>{t('cancel')}</button><button className="button-primary" disabled={busy}>{busy ? t('loading') : t('save')}</button></div>
     </form></div>}
   </div>;
