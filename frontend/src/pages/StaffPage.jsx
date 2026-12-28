@@ -35,7 +35,7 @@ export default function StaffPage() {
     setError(''); setNotice('');
     try {
       await api.patch(`/staff/${person.id}`, { is_active: !person.is_active });
-      setNotice(`${t('account')} ${person.is_active ? t('deactivate') : t('activate')}.`);
+      setNotice(`${t('profile')} ${person.is_active ? t('deactivate') : t('activate')}.`);
       await load();
     } catch (e) { setError(getErrorMessage(e)); }
   };
