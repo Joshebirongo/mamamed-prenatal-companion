@@ -174,6 +174,7 @@ test('MVP consent deletion removes the full patient data graph and retains anony
   assert.equal(await models.Reminder.count(), 0);
   const audit = await models.AuditLog.findOne({ where: { action: 'DELETE_MOTHER_RECORD' } });
   assert.ok(audit);
+  assert.equal(await models.AuditLog.count({ where: { entity_id: motherId } }), 0, 'patient-linked audit payloads must also be removed');
   assert.equal(audit.entity_id, null);
   assert.deepEqual(audit.new_value, { record_deleted: true, clinic_id: base.clinics.clinicA.id });
 });
