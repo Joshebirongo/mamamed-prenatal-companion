@@ -11,6 +11,8 @@ import { processClinicReminders } from '../services/reminderService.js';
 import {
   listClinicFollowUps,
   recordFollowUpAttempt,
+  listClinicVisitsToConfirm,
+  listNotReachedFollowUps,
 } from '../services/followUpService.js';
 import {
   listMotherVisits,
@@ -59,6 +61,20 @@ router.post('/reminders/process', authorize(...worker), async (req, res) => {
   } catch (error) {
     return sendError(res, error);
   }
+});
+
+router.get('/status-to-confirm', async (req, res) => {
+  try {
+    const visits = await listClinicVisitsToConfirm(req.user.clinicId);
+    return res.json({ status: 'success', data: visits });
+  } catch (error) { return sendError(res, error); }
+});
+
+router.get('/follow-ups/not-reached', authorize('CLINIC_MANAGER'), async (req, res) => {
+  try {
+    const cases = await listNotReachedFollowUps(req.user.clinicId);
+    return res.json({ status: 'success', data: cases });
+  } catch (error) { return sendError(res, error); }
 });
 
 router.get('/follow-ups', async (req, res) => {
