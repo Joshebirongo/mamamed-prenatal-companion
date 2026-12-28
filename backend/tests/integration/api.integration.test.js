@@ -256,7 +256,7 @@ test('follow-ups and contact attempts', async () => {
     .get(`/api/visits/mother/${created.mother.id}`)
     .set('Authorization', auth(base.tokens.hwA));
   await Visit.update(
-    { scheduled_date: pastDate(5), status: 'PLANNED' },
+    { scheduled_date: pastDate(5), status: 'ABSENT' },
     { where: { id: visits.body.data[0].id } }
   );
 
