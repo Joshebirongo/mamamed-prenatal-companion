@@ -77,7 +77,7 @@ All endpoints below require a JWT.
 - `POST /api/admin/users` — SYSTEM_ADMIN; body `{"email":"manager@example.test","role":"CLINIC_MANAGER","clinic_id":1}` or role `NGO_OFFICER` without a clinic. The response contains a one-time temporary password; the account must change it at first login.
 - `PATCH /api/admin/users/:id` — SYSTEM_ADMIN; activate/deactivate an account.
 - `GET /api/admin/calendar-rules`, `POST /api/admin/calendar-rules`, `PATCH /api/admin/calendar-rules/:id` — SYSTEM_ADMIN; manage ANTENATAL/EDD and POSTNATAL or IMMUNIZATION/DOB rules.
-- `GET /api/admin/settings`, `PATCH /api/admin/settings` — SYSTEM_ADMIN; supported keys: `REMINDER_SEND_HOUR`, `FOLLOW_UP_MAX_ATTEMPTS`, `REMINDER_RETRY_LIMIT`.
+- `GET /api/admin/settings`, `PATCH /api/admin/settings` — SYSTEM_ADMIN; supported keys: `REMINDER_SEND_HOUR`, `FOLLOW_UP_MAX_ATTEMPTS`, `REMINDER_RETRY_LIMIT`, `FOLLOW_UP_GENERATION_HOUR`. Follow-up cases are generated automatically at this UTC hour and once on API startup; the job is idempotent.
 - `GET /api/admin/audit-logs` — SYSTEM_ADMIN; platform audit metadata only. Old/new values and patient data are intentionally excluded.
 - `GET /api/staff`, `POST /api/staff`, `PATCH /api/staff/:id` — CLINIC_MANAGER; manage only HEALTH_WORKER accounts belonging to the manager's own clinic. Creation returns a one-time temporary password.
 
