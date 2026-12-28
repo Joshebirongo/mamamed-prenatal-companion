@@ -11,7 +11,7 @@ import EditMotherPage from './pages/EditMotherPage.jsx';
 import VisitsPage from './pages/VisitsPage.jsx';
 import FollowUpsPage from './pages/FollowUpsPage.jsx';
 import RemindersPage from './pages/RemindersPage.jsx';
-import AdminNoticePage from './pages/AdminNoticePage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 
 export default function App(){return <Routes>
  <Route path="/login" element={<LoginPage/>}/><Route path="/change-password" element={<ChangePasswordPage/>}/>
@@ -30,6 +30,7 @@ export default function App(){return <Routes>
    </Route>
   </Route>
  </Route>
- <Route element={<ProtectedRoute/>}><Route path="/admin-access" element={<AdminNoticePage/>}/></Route>
+ <Route element={<ProtectedRoute roles={['SYSTEM_ADMIN']}/>}><Route element={<AppShell/>}><Route path="/admin" element={<AdminPage/>}/></Route></Route>
+ <Route path="/admin-access" element={<Navigate to="/admin" replace/>}/>
  <Route path="*" element={<Navigate to="/" replace/>}/>
 </Routes>;}
