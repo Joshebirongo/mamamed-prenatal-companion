@@ -278,3 +278,32 @@ Provide `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT`, and `JWT_SECR
 Work is organized through GitHub Issues, issue-based feature branches, and pull requests. Each pull request should describe its scope, link the related issue, and state which automated tests or manual checks were actually completed.
 
 For questions or review feedback, please use the repository's GitHub Issues and Pull Requests.
+
+## Local application URLs
+
+When the development services are running, open the application and API using these local addresses:
+
+| Service | Local URL | Purpose |
+|---|---|---|
+| Frontend (React + Vite) | [http://localhost:5173](http://localhost:5173) | Main MamaMed web interface |
+| Backend API | [http://localhost:7599](http://localhost:7599) | Express API base address used by the current local frontend configuration |
+| Backend health check | [http://localhost:7599/health](http://localhost:7599/health) | Confirms that the API server is responding |
+| API welcome route | [http://localhost:7599/api/](http://localhost:7599/api/) | Confirms that the API routes are available |
+
+### Start the services
+
+Start the backend from the repository root:
+
+```bash
+npm --prefix backend run dev
+```
+
+In a second terminal, start the frontend:
+
+```bash
+npm --prefix frontend run dev
+```
+
+The frontend is configured to call `http://localhost:7599/api` by default. If you change the backend port, update `VITE_API_URL` in `frontend/.env` and keep the backend CORS setting `FRONTEND_URL=http://localhost:5173` in the repository-root `.env` aligned with the frontend origin.
+
+**Note:** These are local development addresses; they are not public deployment URLs. The backend defaults to port `3000` when no `API_PORT` or `PORT` is configured. The current frontend configuration uses port `7599`, so both services must use matching settings.
