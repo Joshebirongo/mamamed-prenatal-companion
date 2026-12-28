@@ -31,7 +31,7 @@ try {
     )
   `);
 
-  const existing = await Promise.all(REQUIRED_TABLES.map(tableExists));
+  const existing = await Promise.all(REQUIRED_TABLES.map((tableName) => tableExists(tableName)));
   const existingCount = existing.filter(Boolean).length;
 
   if (existingCount === 0) {
