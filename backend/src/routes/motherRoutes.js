@@ -14,7 +14,7 @@ import {
   validateNumericId,
 } from '../middlewares/authMiddleware.js';
 import { Mother } from '../models/index.js';
-import { addChildBirth } from '../services/motherService.js';
+import { addChildBirth, deleteMotherRecord } from '../services/motherService.js';
 
 const router = Router();
 
@@ -54,6 +54,24 @@ router.post(
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
   withdrawConsent
+);
+
+router.delete(
+  '/:id',
+  validateNumericId('id'),
+  authorize(...healthWorkerOnly),
+  authorizeMotherClinic,
+  async (req, res) => {
+    try {
+      const result = await deleteMotherRecord(req.params.id, req.user.clinicId, req.user);
+      return res.json({ status: 'success', data: result });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({
+        status: 'error',
+        message: (error.statusCode || 500) < 500 ? error.message : 'An unexpected error occurred.',
+      });
+    }
+  }
 );
 
 router.post(
