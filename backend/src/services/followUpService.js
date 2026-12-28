@@ -260,7 +260,7 @@ export const recordFollowUpAttempt = async (
     }
 
     const completed = ['RESCHEDULED', 'DECLINED', 'RESOLVED'].includes(outcome);
-    const notReached = unsuccessful && nextCount >= maxAttempts;
+    const notReached = outcome === 'NO_ANSWER' && nextCount >= maxAttempts;
     const nextStatus = completed ? 'RESOLVED' : notReached ? 'NOT_REACHED' : 'IN_PROGRESS';
 
     await followUpCase.update({
@@ -279,6 +279,7 @@ export const recordFollowUpAttempt = async (
         status: nextStatus,
         attempts_count: nextCount,
         outcome,
+        requires_phone_correction: outcome === 'WRONG_NUMBER',
         level,
         attempt_id: attempt.id,
       },
