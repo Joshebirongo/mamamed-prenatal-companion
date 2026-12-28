@@ -52,7 +52,7 @@ router.use(authenticate, authorize(...staff));
 
 router.get('/reminders', async (req, res) => {
   try {
-    const reminders = await listClinicReminderLog(req.user.clinicId, req.query.limit);
+    const reminders = await listClinicReminderLog(req.user.clinicId, req.query.limit, req.query);
     return res.json({ status: 'success', data: reminders });
   } catch (error) { return sendError(res, error); }
 });
