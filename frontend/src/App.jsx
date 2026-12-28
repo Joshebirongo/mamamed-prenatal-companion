@@ -32,5 +32,5 @@ export default function App(){return <Routes>
  </Route>
  <Route element={<ProtectedRoute roles={['SYSTEM_ADMIN']}/>}><Route element={<AppShell/>}><Route path="/admin" element={<AdminPage/>}/></Route></Route>
  <Route path="/admin-access" element={<Navigate to="/admin" replace/>}/>
- <Route path="*" element={<Navigate to="/" replace/>}/>
+ <Route path="*" element={<Navigate to="/dashboard" replace/>}/>
 </Routes>;}
