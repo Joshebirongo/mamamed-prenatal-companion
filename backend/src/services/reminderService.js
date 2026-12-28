@@ -131,10 +131,31 @@ export const processClinicReminders = async (clinicId, userId = null) => {
 
 
 /** Read-only reminder delivery history for one clinic. */
-export const listClinicReminderLog = async (clinicId, limit = 100) => {
+export const listClinicReminderLog = async (clinicId, limit = 100, filters = {}) => {
   if (!clinicId) throw fail('A clinic context is required.', 400);
   const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
+  const where = {};
+  if (filters.status) {
+    const status = String(filters.status).toLowerCase();
+    if (!['scheduled', 'sent', 'failed', 'cancelled'].includes(status)) {
+      throw fail('status must be scheduled, sent, failed, or cancelled.', 400);
+    }
+    where.status = status;
+  }
+  const range = {};
+  if (filters.from) {
+    const from = new Date(`${filters.from}T00:00:00.000Z`);
+    if (Number.isNaN(from.getTime())) throw fail('from must be a valid date.', 400);
+    range[Op.gte] = from;
+  }
+  if (filters.to) {
+    const to = new Date(`${filters.to}T23:59:59.999Z`);
+    if (Number.isNaN(to.getTime())) throw fail('to must be a valid date.', 400);
+    range[Op.lte] = to;
+  }
+  if (Object.keys(range).length) where.scheduled_at = range;
   return Reminder.findAll({
+    where,
     attributes: ['id', 'offset_days', 'scheduled_at', 'status', 'attempts', 'sent_at', 'created_at'],
     include: [{
       model: Visit,
