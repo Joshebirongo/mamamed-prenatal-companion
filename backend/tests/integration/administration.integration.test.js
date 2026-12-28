@@ -293,3 +293,25 @@ test('failed reminder delivery is retried only up to the configured retry limit'
   assert.equal(exhausted.body.data.processed, 0);
   assert.equal((await models.Reminder.findByPk(reminder.id)).status, 'failed');
 });
+
+
+test('daily follow-up scheduler generates clinic queues once per day', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await request(app).post('/api/mothers').set(auth(base.tokens.hwA)).send({
+    full_name: 'Scheduled Follow-up Mother', phone: '+243812345685',
+    expected_due_date: futureDate(90), consent_given: true, consent_channel: 'SMS',
+  });
+  const models = await import('../../src/models/index.js');
+  const visit = await models.Visit.findOne({ where: { mother_id: created.body.data.mother.id } });
+  await visit.update({ scheduled_date: pastDate(1), status: 'ABSENT' });
+
+  const { generateDailyFollowUps } = await import('../../src/services/dailyFollowUpScheduler.js');
+  const first = await generateDailyFollowUps({ force: true });
+  assert.equal(first.generated, true);
+  assert.equal(first.clinics, 2);
+  assert.equal(first.cases, 1);
+  const second = await generateDailyFollowUps({ force: true });
+  assert.equal(second.generated, false);
+});
