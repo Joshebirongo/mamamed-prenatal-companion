@@ -109,7 +109,7 @@ export default function AdminPage() {
         <label style={fieldStyle}>{t('email')}<input style={inputStyle} type="email" required value={userForm.email} onChange={e => setUserForm({ ...userForm, email: e.target.value })}/></label>
         <label style={fieldStyle}>{t('role')}<select style={inputStyle} value={userForm.role} onChange={e => setUserForm({ ...userForm, role: e.target.value })}><option value="CLINIC_MANAGER">{t('clinicManager')}</option><option value="NGO_OFFICER">{t('ngoOfficer')}</option></select></label>
         {userForm.role === 'CLINIC_MANAGER' && <label style={fieldStyle}>{t('clinic')}<select style={inputStyle} required value={userForm.clinic_id} onChange={e => setUserForm({ ...userForm, clinic_id: e.target.value })}><option value="">{t('selectClinic')}</option>{clinics.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-        <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16}/ > {t('createAccount')}</button>
+        <button className="button-primary" style={{ ...buttonStyle, alignSelf: 'end' }}><Plus size={16}/> {t('createAccount')}</button>
       </form>
       <DataTable headers={[t('email'), t('role'), t('clinic'), t('clinicStatus'), t('action')]} emptyText={t('noRecords')} rows={users.map(u => [u.email, u.role?.name || '—', u.clinic?.name || '—', u.is_active ? t('active') : t('inactive'), <button className="button-secondary" style={buttonStyle} onClick={() => toggle(`/admin/users/${u.id}`, u.is_active, 'Account')}>{u.is_active ? t('deactivate') : t('activate')}</button>])}/>
     </section>}
