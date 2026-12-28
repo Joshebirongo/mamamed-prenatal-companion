@@ -209,7 +209,7 @@ export const recordFollowUpAttempt = async (
       throw fail('Follow-up case not found.', 404);
     }
 
-    if (followUpCase.status === 'CLOSED' || followUpCase.status === 'RESOLVED') {
+    if (['CLOSED', 'RESOLVED', 'NOT_REACHED'].includes(followUpCase.status)) {
       throw fail('This follow-up case is already closed.', 409);
     }
 
@@ -239,7 +239,6 @@ export const recordFollowUpAttempt = async (
 
     const nextCount = Number(followUpCase.attempts_count || 0) + 1;
     const maxAttempts = await getNumericSystemSetting('FOLLOW_UP_MAX_ATTEMPTS', 3, transaction);
-    const unsuccessful = ['NO_ANSWER', 'WRONG_NUMBER'].includes(outcome);
 
     if (outcome === 'RESCHEDULED') {
       const newDate = data?.new_date;
