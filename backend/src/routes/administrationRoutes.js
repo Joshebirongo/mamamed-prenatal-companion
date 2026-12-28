@@ -40,7 +40,7 @@ const makeTemporaryPassword = () => randomBytes(9).toString('base64url');
 const auditFilters = (query = {}) => {
   const where = {};
   if (query.user_id) {
-    if (!/^\\d+$/.test(String(query.user_id))) throw fail('user_id must be numeric.');
+    if (!/^\d+$/.test(String(query.user_id))) throw fail('user_id must be numeric.');
     where.user_id = query.user_id;
   }
   if (query.action) where.action = String(query.action).slice(0, 60);
