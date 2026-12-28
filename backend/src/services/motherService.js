@@ -7,6 +7,8 @@ import {
     Consent,
     Visit,
     Reminder,
+    FollowUpCase,
+    FollowUpAttempt,
     AuditLog
 } from '../models/index.js';
 
@@ -496,4 +498,65 @@ export const withdrawMotherConsent = async (
 export const addChildBirth = async (motherId, clinicId, birthDate, authenticatedUser) => {
     validateAuthenticatedHealthWorker(authenticatedUser);
     return recordChildBirth(motherId, clinicId, birthDate, authenticatedUser);
+};
+
+
+/**
+ * Permanently deletes a mother's personal record when deletion is requested.
+ * Audit metadata is retained without the mother's identifier or health details.
+ */
+export const deleteMotherRecord = async (motherId, clinicId, authenticatedUser) => {
+    validateAuthenticatedHealthWorker(authenticatedUser);
+
+    return sequelize.transaction(async (transaction) => {
+        const mother = await Mother.findOne({
+            where: { id: motherId, clinic_id: clinicId },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        if (!mother) throw createError('Mother record not found.', 404);
+
+        const visits = await Visit.findAll({
+            where: { mother_id: mother.id },
+            attributes: ['id'],
+            transaction
+        });
+        const visitIds = visits.map((visit) => visit.id);
+
+        if (visitIds.length) {
+            const cases = await FollowUpCase.findAll({
+                where: { visit_id: { [Op.in]: visitIds } },
+                attributes: ['id'],
+                transaction
+            });
+            const caseIds = cases.map((item) => item.id);
+            if (caseIds.length) {
+                await FollowUpAttempt.destroy({
+                    where: { follow_up_case_id: { [Op.in]: caseIds } },
+                    transaction
+                });
+                await FollowUpCase.destroy({
+                    where: { id: { [Op.in]: caseIds } },
+                    transaction
+                });
+            }
+            await Reminder.destroy({ where: { visit_id: { [Op.in]: visitIds } }, transaction });
+            await Visit.destroy({ where: { id: { [Op.in]: visitIds } }, transaction });
+        }
+
+        await Child.destroy({ where: { mother_id: mother.id }, transaction });
+        await Consent.destroy({ where: { mother_id: mother.id }, transaction });
+        await Mother.destroy({ where: { id: mother.id }, transaction });
+
+        await AuditLog.create({
+            user_id: authenticatedUser.id,
+            action: 'DELETE_MOTHER_RECORD',
+            entity: 'MOTHER',
+            entity_id: null,
+            old_value: null,
+            new_value: { record_deleted: true, clinic_id: clinicId }
+        }, { transaction });
+
+        return { message: 'Mother record and associated personal data deleted successfully.' };
+    });
 };
