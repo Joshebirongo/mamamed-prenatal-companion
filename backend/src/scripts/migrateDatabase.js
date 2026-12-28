@@ -11,7 +11,7 @@ const REQUIRED_TABLES = [
 
 const schemaPath = process.env.DB_SCHEMA_FILE
   ? path.resolve(process.env.DB_SCHEMA_FILE)
-  : fileURLToPath(new URL('../../../docs/resources/schema/schema.sql', import.meta.url));
+  : fileURLToPath(new URL('../../database/schema.sql', import.meta.url));
 
 const tableExists = async (tableName, transaction) => {
   const [rows] = await sequelize.query(
