@@ -522,30 +522,46 @@ export const deleteMotherRecord = async (motherId, clinicId, authenticatedUser) 
             transaction
         });
         const visitIds = visits.map((visit) => visit.id);
+        const cases = visitIds.length ? await FollowUpCase.findAll({
+            where: { visit_id: { [Op.in]: visitIds } },
+            attributes: ['id'],
+            transaction
+        }) : [];
+        const caseIds = cases.map((item) => item.id);
+        const children = await Child.findAll({ where: { mother_id: mother.id }, attributes: ['id'], transaction });
+        const childIds = children.map((item) => item.id);
+        const consents = await Consent.findAll({ where: { mother_id: mother.id }, attributes: ['id'], transaction });
+        const consentIds = consents.map((item) => item.id);
+        const reminders = visitIds.length ? await Reminder.findAll({
+            where: { visit_id: { [Op.in]: visitIds } },
+            attributes: ['id'],
+            transaction
+        }) : [];
+        const reminderIds = reminders.map((item) => item.id);
 
-        if (visitIds.length) {
-            const cases = await FollowUpCase.findAll({
-                where: { visit_id: { [Op.in]: visitIds } },
-                attributes: ['id'],
+        if (caseIds.length) {
+            await FollowUpAttempt.destroy({
+                where: { follow_up_case_id: { [Op.in]: caseIds } },
                 transaction
             });
-            const caseIds = cases.map((item) => item.id);
-            if (caseIds.length) {
-                await FollowUpAttempt.destroy({
-                    where: { follow_up_case_id: { [Op.in]: caseIds } },
-                    transaction
-                });
-                await FollowUpCase.destroy({
-                    where: { id: { [Op.in]: caseIds } },
-                    transaction
-                });
-            }
-            await Reminder.destroy({ where: { visit_id: { [Op.in]: visitIds } }, transaction });
-            await Visit.destroy({ where: { id: { [Op.in]: visitIds } }, transaction });
+            await FollowUpCase.destroy({
+                where: { id: { [Op.in]: caseIds } },
+                transaction
+            });
         }
+        if (reminderIds.length) await Reminder.destroy({ where: { id: { [Op.in]: reminderIds } }, transaction });
+        if (visitIds.length) await Visit.destroy({ where: { id: { [Op.in]: visitIds } }, transaction });
+        if (childIds.length) await Child.destroy({ where: { id: { [Op.in]: childIds } }, transaction });
+        if (consentIds.length) await Consent.destroy({ where: { id: { [Op.in]: consentIds } }, transaction });
 
-        await Child.destroy({ where: { mother_id: mother.id }, transaction });
-        await Consent.destroy({ where: { mother_id: mother.id }, transaction });
+        // Remove audit payloads that could contain this mother's personal data.
+        const relatedEntityIds = [mother.id, ...visitIds, ...caseIds, ...childIds, ...consentIds, ...reminderIds];
+        if (relatedEntityIds.length) {
+            await AuditLog.destroy({
+                where: { entity_id: { [Op.in]: relatedEntityIds } },
+                transaction
+            });
+        }
         await Mother.destroy({ where: { id: mother.id }, transaction });
 
         await AuditLog.create({
