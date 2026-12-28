@@ -9,12 +9,17 @@ export default function RemindersPage() {
   const { user } = useAuth();
   const [result, setResult] = useState(null);
   const [logs, setLogs] = useState([]);
+  const [filters, setFilters] = useState({ status: '', from: '', to: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
+  const load = async (nextFilters = filters) => {
     setError('');
-    try { setLogs((await api.get('/visits/reminders?limit=100')).data.data || []); }
+    try {
+      const params = new URLSearchParams({ limit: '100' });
+      Object.entries(nextFilters).forEach(([key, value]) => { if (value) params.set(key, value); });
+      setLogs((await api.get(`/visits/reminders?${params.toString()}`)).data.data || []);
+    }
     catch (e) { setError(getErrorMessage(e)); }
   };
   useEffect(() => { load(); }, []);
@@ -43,6 +48,13 @@ export default function RemindersPage() {
     </section>}
     <section className="panel" style={{ padding: 18 }}>
       <div className="flex-between"><h2>Reminder sending log</h2><span className="count-pill">{logs.length}</span></div>
+      <form onSubmit={e => { e.preventDefault(); load(); }} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
+        <label>Status<select value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">All</option><option value="scheduled">Scheduled</option><option value="sent">Simulated as sent</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label>
+        <label>From<input type="date" value={filters.from} onChange={e => setFilters({ ...filters, from: e.target.value })}/></label>
+        <label>To<input type="date" value={filters.to} onChange={e => setFilters({ ...filters, to: e.target.value })}/></label>
+        <button className="button-primary" type="submit">Apply filters</button>
+        <button className="button-secondary" type="button" onClick={() => { const empty = { status: '', from: '', to: '' }; setFilters(empty); load(empty); }}>Clear</button>
+      </form>
       <div className="table-wrap"><table><thead><tr><th>Mother</th><th>Visit</th><th>Reminder</th><th>Scheduled at</th><th>Status</th><th>Attempts</th></tr></thead><tbody>
         {logs.map(log => <tr key={log.id}><td>{log.visit?.mother?.full_name || '—'}</td><td>{log.visit?.visit_type} · {log.visit?.scheduled_date}</td><td>D-{log.offset_days}</td><td>{date(log.scheduled_at)}</td><td>{statusLabel(log.status)}</td><td>{log.attempts}</td></tr>)}
         {!logs.length && <tr><td colSpan="6" className="empty-cell">No reminder history found.</td></tr>}
