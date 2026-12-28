@@ -7,6 +7,7 @@ import {
   Mother,
   Consent,
   AuditLog,
+  User,
 } from '../models/index.js';
 
 const fail = (message, statusCode) =>
@@ -125,5 +126,30 @@ export const processClinicReminders = async (clinicId, userId = null) => {
       processed: results.length,
       results,
     };
+  });
+};
+
+
+/** Read-only reminder delivery history for one clinic. */
+export const listClinicReminderLog = async (clinicId, limit = 100) => {
+  if (!clinicId) throw fail('A clinic context is required.', 400);
+  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
+  return Reminder.findAll({
+    attributes: ['id', 'offset_days', 'scheduled_at', 'status', 'attempts', 'sent_at', 'created_at'],
+    include: [{
+      model: Visit,
+      as: 'visit',
+      required: true,
+      attributes: ['id', 'visit_type', 'scheduled_date'],
+      include: [{
+        model: Mother,
+        as: 'mother',
+        required: true,
+        where: { clinic_id: clinicId },
+        attributes: ['id', 'full_name'],
+      }],
+    }],
+    order: [['scheduled_at', 'DESC']],
+    limit: safeLimit,
   });
 };
