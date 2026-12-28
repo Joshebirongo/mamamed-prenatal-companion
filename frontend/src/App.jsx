@@ -12,6 +12,7 @@ import VisitsPage from './pages/VisitsPage.jsx';
 import FollowUpsPage from './pages/FollowUpsPage.jsx';
 import RemindersPage from './pages/RemindersPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
+import StaffPage from './pages/StaffPage.jsx';
 
 export default function App(){return <Routes>
  <Route path="/login" element={<LoginPage/>}/><Route path="/change-password" element={<ChangePasswordPage/>}/>
@@ -25,6 +26,7 @@ export default function App(){return <Routes>
    <Route path="/visits" element={<VisitsPage/>}/>
    <Route path="/follow-ups" element={<FollowUpsPage/>}/>
    <Route path="/reminders" element={<RemindersPage/>}/>
+   <Route path="/staff" element={<ProtectedRoute roles={['CLINIC_MANAGER']}/>}><Route index element={<StaffPage/>}/></Route>
    <Route path="/mothers/new" element={<ProtectedRoute roles={['HEALTH_WORKER']}/>}>
     <Route index element={<MotherFormPage/>}/>
    </Route>
