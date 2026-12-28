@@ -53,6 +53,7 @@ router.use(authenticate, authorize(...staff));
 router.get('/reminders', async (req, res) => {
   try {
     const reminders = await listClinicReminderLog(req.user.clinicId, req.query.limit, req.query);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_REMINDER_LOG', entity: 'REMINDER_LOG' });
     return res.json({ status: 'success', data: reminders });
   } catch (error) { return sendError(res, error); }
 });
@@ -91,6 +92,7 @@ router.get('/audit-logs', authorize('CLINIC_MANAGER'), async (req, res) => {
       order: [['created_at', 'DESC']],
       limit: 100,
     }) : [];
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_CLINIC_AUDIT_LOG', entity: 'AUDIT_LOG' });
     return res.json({ status: 'success', data: logs });
   } catch (error) { return sendError(res, error); }
 });
@@ -112,6 +114,7 @@ router.post('/reminders/process', authorize(...worker), async (req, res) => {
 router.get('/status-to-confirm', async (req, res) => {
   try {
     const visits = await listClinicVisitsToConfirm(req.user.clinicId);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_STATUS_TO_CONFIRM', entity: 'VISIT_LIST' });
     return res.json({ status: 'success', data: visits });
   } catch (error) { return sendError(res, error); }
 });
@@ -119,13 +122,15 @@ router.get('/status-to-confirm', async (req, res) => {
 router.get('/follow-ups/not-reached', authorize('CLINIC_MANAGER'), async (req, res) => {
   try {
     const cases = await listNotReachedFollowUps(req.user.clinicId);
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_NOT_REACHED_CASES', entity: 'FOLLOW_UP_CASE' });
     return res.json({ status: 'success', data: cases });
   } catch (error) { return sendError(res, error); }
 });
 
 router.get('/follow-ups', async (req, res) => {
   try {
-    const followUps = await listClinicFollowUps(req.user.clinicId);
+    const followUps = await listClinicFollowUps(req.user.clinicId, { createCases: req.user.role === 'HEALTH_WORKER' });
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_FOLLOW_UPS', entity: 'FOLLOW_UP_CASE' });
 
     return res.json({
       status: 'success',
@@ -160,6 +165,7 @@ router.get('/mother/:motherId', validateNumericId('motherId'), async (req, res) 
       req.params.motherId,
       req.user.clinicId
     );
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_VISIT_CALENDAR', entity: 'MOTHER', entity_id: req.params.motherId });
 
     return res.json({
       status: 'success',
@@ -176,6 +182,7 @@ router.get('/:id', validateNumericId('id'), clinicGuard, async (req, res) => {
       req.params.id,
       req.user.clinicId
     );
+    await AuditLog.create({ user_id: req.user.id, action: 'VIEW_VISIT', entity: 'VISIT', entity_id: req.params.id });
 
     return res.json({
       status: 'success',
