@@ -64,8 +64,28 @@ router.get('/audit-logs', authorize('CLINIC_MANAGER'), async (req, res) => {
       attributes: ['id'],
     });
     const userIds = staff.map((person) => person.id);
-    const logs = userIds.length ? await AuditLog.findAll({
-      where: { user_id: { [Op.in]: userIds } },
+    if (req.query.user_id && !/^\\d+$/.test(String(req.query.user_id))) {
+      return res.status(400).json({ status: 'error', message: 'user_id must be numeric.' });
+    }
+    const scopedIds = req.query.user_id
+      ? userIds.filter((id) => Number(id) === Number(req.query.user_id))
+      : userIds;
+    const where = { user_id: { [Op.in]: scopedIds } };
+    if (req.query.action) where.action = String(req.query.action).slice(0, 60);
+    const dateRange = {};
+    if (req.query.from) {
+      const from = new Date(`${req.query.from}T00:00:00.000Z`);
+      if (Number.isNaN(from.getTime())) return res.status(400).json({ status: 'error', message: 'from must be a valid date.' });
+      dateRange[Op.gte] = from;
+    }
+    if (req.query.to) {
+      const to = new Date(`${req.query.to}T23:59:59.999Z`);
+      if (Number.isNaN(to.getTime())) return res.status(400).json({ status: 'error', message: 'to must be a valid date.' });
+      dateRange[Op.lte] = to;
+    }
+    if (Object.keys(dateRange).length) where.created_at = dateRange;
+    const logs = scopedIds.length ? await AuditLog.findAll({
+      where,
       attributes: ['id', 'user_id', 'action', 'entity', 'created_at'],
       include: [{ model: User, as: 'user', attributes: ['email'], required: false }],
       order: [['created_at', 'DESC']],
