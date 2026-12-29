@@ -213,7 +213,10 @@ CREATE TABLE visits (
 
     CONSTRAINT fk_visits_updated_by
         FOREIGN KEY (updated_by)
-        REFERENCES users(id)
+        REFERENCES users(id),
+
+    CONSTRAINT chk_visits_status
+        CHECK (status IN ('PLANNED', 'ATTENDED', 'ABSENT', 'POSTPONED', 'CLOSED'))
 );
 
 
