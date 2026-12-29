@@ -87,6 +87,34 @@ test('login, lockout and password change', async () => {
   assert.equal(relogin.status, 200);
 });
 
+
+test('concurrent failed logins are serialized and cannot lose lockout increments', async () => {
+  await resetDatabase();
+  const base = await seedBase();
+
+  const attempts = await Promise.all(
+    Array.from({ length: 8 }, () => request(app)
+      .post('/api/auth/login')
+      .send({ email: base.users.hwA.email, password: 'WrongPassword1' }))
+  );
+
+  assert.equal(attempts.filter((res) => res.status === 401).length, 4);
+  assert.equal(attempts.filter((res) => res.status === 423).length, 4);
+
+  const lockedUser = await User.findByPk(base.users.hwA.id);
+  assert.equal(lockedUser.failed_logins, 5);
+  assert.ok(lockedUser.locked_until);
+  assert.equal(
+    await AuditLog.count({
+      where: {
+        user_id: base.users.hwA.id,
+        action: 'LOGIN_FAILED',
+      },
+    }),
+    5
+  );
+});
+
 test('role enforcement across every route and admin isolation', async () => {
   await resetDatabase();
   await ensureCalendarRules();
