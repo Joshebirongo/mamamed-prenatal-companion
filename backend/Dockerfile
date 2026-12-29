@@ -4,6 +4,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY --chown=node:node src ./src
+COPY --chown=node:node database ./database
 ENV NODE_ENV=development
 ENV API_PORT=3000
 USER node
@@ -17,6 +18,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --chown=node:node src ./src
+COPY --chown=node:node database ./database
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
