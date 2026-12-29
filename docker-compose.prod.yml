@@ -24,6 +24,8 @@ services:
   frontend:
     image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/${GHCR_REPOSITORY:?Set GHCR_REPOSITORY}-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    environment:
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://backend:3000}
     ports:
       - "${FRONTEND_HOST_PORT:-8080}:8080"
     depends_on:
