@@ -23,23 +23,18 @@ Do not hardcode credentials or deployment URLs into either image.
 
 ## GitHub Actions workflow
 
-Workflow: `.github/workflows/docker-publish.yml`
+Two workflows are used so that pull-request validation never receives package-write permission:
 
-Triggers and behavior:
-
-| Event | Behavior |
-|---|---|
-| Pull request targeting `main` | Builds both production Docker targets to validate them. Does not log in to GHCR or push images. |
-| Push/merge to `main` | Builds and publishes both images to GHCR. |
-| Push of a tag matching `v*` | Builds and publishes both images with the release tag. |
+- `.github/workflows/docker-validation.yml` runs for pull requests targeting `main`. It validates both Compose files, builds both production Docker targets without publishing, starts the local development Compose stack, and performs service smoke checks.
+- `.github/workflows/docker-publish.yml` runs only on pushes to `main` and tags matching `v*`. It authenticates to GHCR with `GITHUB_TOKEN` and publishes the two production images.
 
 Published tags include the full Git commit SHA. A successful build from `main` also receives `latest`. A version-tag build receives the matching version tag and SHA; it does not move `latest`.
 
 BuildKit GitHub Actions cache is enabled independently for frontend and backend.
 
-The workflow uses the automatically provided `GITHUB_TOKEN`; no personal access token is required for publishing. The publishing jobs request `contents: read` and `packages: write`. In repository settings, ensure Actions are allowed to create and write packages. The workflow associates images with the repository through OCI labels generated from GitHub metadata where supported by the metadata action.
+The publishing jobs request `contents: read` and `packages: write`. In repository settings, ensure Actions are allowed to create and write packages. The metadata action adds OCI labels from GitHub metadata to associate image information with the source repository where supported.
 
-The existing `.github/workflows/ci.yml` remains responsible for the project's Node-based tests, frontend build, and backend dependency audit. Docker image validation is an additional workflow.
+The existing `.github/workflows/ci.yml` remains responsible for the project's Node-based tests, frontend build, and backend dependency audit.
 
 ## Pull images locally
 
