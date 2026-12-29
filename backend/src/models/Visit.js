@@ -1,6 +1,14 @@
 import { DataTypes } from 'sequelize';
 import sequelize from '../config/database.js';
 
+export const VISIT_STATUSES = Object.freeze([
+    'PLANNED',
+    'ATTENDED',
+    'ABSENT',
+    'POSTPONED',
+    'CLOSED',
+]);
+
 const Visit = sequelize.define(
     'Visit',
     {
@@ -36,6 +44,15 @@ const Visit = sequelize.define(
         status: {
             type: DataTypes.STRING(10),
             allowNull: false,
+            set(value) {
+                this.setDataValue(
+                    'status',
+                    typeof value === 'string' ? value.trim().toUpperCase() : value
+                );
+            },
+            validate: {
+                isIn: [VISIT_STATUSES],
+            },
         },
         updated_by: {
             type: DataTypes.BIGINT,

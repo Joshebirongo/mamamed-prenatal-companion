@@ -49,6 +49,8 @@ Login returns `status`, `message`, and `data` containing the JWT and user summar
 - `POST /api/mothers/:id/children` — HEALTH_WORKER; body `{"birth_date":"2026-12-20"}`. Must be a real date, not future, and within 24 months. Success 201; invalid date 400.
 
 ## Visits
+Visit status values are stored and returned in uppercase: `PLANNED`, `ATTENDED`, `ABSENT`, `POSTPONED`, and `CLOSED`. The status update endpoint accepts the documented lowercase request values and normalizes them before persistence. The model and PostgreSQL constraint enforce the same allowed set.
+
 - `GET /api/visits/mother/:motherId` — HEALTH_WORKER or CLINIC_MANAGER; clinic-scoped visit calendar (200).
 - `GET /api/visits/:id` — HEALTH_WORKER or CLINIC_MANAGER; visit detail (200; invalid ID 400; cross-clinic 403; missing 404).
 - `PATCH /api/visits/:id/status` — HEALTH_WORKER; body `{"status":"attended"}`; values: attended, absent, closed. Upcoming visits cannot be marked attended/absent.
