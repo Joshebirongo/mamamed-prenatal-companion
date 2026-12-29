@@ -28,7 +28,7 @@ Two workflows are used so that pull-request validation never receives package-wr
 - `.github/workflows/docker-validation.yml` runs for pull requests targeting `main`. It validates both Compose files, builds both production Docker targets without publishing, starts the local development Compose stack, and performs service smoke checks.
 - `.github/workflows/docker-publish.yml` runs only on pushes to `main` and tags matching `v*`. It authenticates to GHCR with `GITHUB_TOKEN` and publishes the two production images.
 
-Published tags include the full Git commit SHA. A successful build from `main` also receives `latest`. A version-tag build receives the matching version tag and SHA; it does not move `latest`.
+Main-branch publishing creates a `sha-<full-commit-sha>` tag and updates `latest` only after the main-branch image build succeeds. A `v*` release event publishes the matching version tag only; it does not move `latest` or republish the SHA tag, avoiding duplicate SHA publication when a release points to an already-published main commit.
 
 BuildKit GitHub Actions cache is enabled independently for frontend and backend.
 
