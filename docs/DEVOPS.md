@@ -10,7 +10,7 @@ MamaMed is a JavaScript application with a React/Vite frontend, an Express API o
 - `docker-compose.yml`: local development stack (PostgreSQL, backend, frontend, and pgAdmin).
 - `docker-compose.prod.yml`: production application containers using prebuilt GHCR images and an externally provisioned PostgreSQL database.
 
-The production frontend NGINX configuration proxies `/api/` and `/health` to the Compose service named `backend`. Therefore, the supplied production Compose configuration is intended to run both application containers on the same Docker Compose network. It does not provision a database.
+The production frontend NGINX configuration is rendered at container startup from `frontend/default.conf.template`. It reads `BACKEND_UPSTREAM` and `PORT` at runtime, so the same frontend image works in local production Compose and as a separate Render web service. The production Compose configuration runs both application containers on one private Docker network and expects an externally managed PostgreSQL database; it does not provision or publicly expose a database.
 
 ## GHCR image names
 
@@ -95,13 +95,41 @@ For a private GHCR package, run `docker login ghcr.io` on the deployment host be
 
 The backend image runs its existing `prestart` setup command before the API. Review migration behavior and take a database backup before deploying a new version. Provision backups and monitoring for the managed database separately.
 
-## Render and other hosting platforms
+## Render deployment (prebuilt GHCR images)
 
-Do not assume that Render automatically deploys GHCR images. Confirm that the selected Render service type supports deploying an existing private or public GHCR image, and configure registry credentials if required by the platform.
+Render supports image-backed web services that pull prebuilt images from GHCR. Public images can be pulled directly. For private packages, create a Render registry credential for `ghcr.io` using the GitHub account name and a GitHub token with `read:packages` permission. Do not reuse the publishing `GITHUB_TOKEN`; it is scoped to Actions.
 
-The two images can be deployed as separate Docker services only if the frontend can reach the backend through a configured public API/proxy URL. The current production NGINX configuration proxies to the Compose-only hostname `backend`; that hostname is available when both containers run in the same Compose network, but is not automatically resolvable between independent Render services. For separate services, configure a supported NGINX upstream/proxy target for the backend's deployed URL and ensure the backend `FRONTEND_URL` matches the frontend's public origin. Do not publish the database port publicly.
+Create two Render **Web Services** using **Existing Image**:
 
-Configure all database and JWT values as private service environment variables. Use HTTPS, managed database backups, access controls, and a unique strong JWT secret. Never place backend secrets in `VITE_*` frontend build variables: Vite values are embedded in browser-delivered assets.
+### Backend service
+
+- Image: `ghcr.io/joshebirongo/mamamed-prenatal-companion-backend:<commit-sha>`
+- Health check path: `/health`
+- Environment variables: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, and `FRONTEND_URL`.
+- Render supplies `PORT`; the backend now prioritizes this value over `API_PORT`.
+- Use the Render PostgreSQL internal hostname and keep the database private. Configure database SSL only if required by the selected database connection endpoint/provider.
+
+### Frontend service
+
+- Image: `ghcr.io/joshebirongo/mamamed-prenatal-companion-frontend:<same-commit-sha>`
+- Health check path: `/`
+- Set `BACKEND_UPSTREAM=https://<your-backend-service>.onrender.com`.
+- Render supplies `PORT`; NGINX now renders its listen port from this variable at container startup.
+- The frontend calls the same-origin `/api` path; NGINX proxies it to `BACKEND_UPSTREAM`. No backend URL or secret is embedded in the Vite bundle.
+
+Use the exact same immutable commit-SHA tag for both services to ensure they run the same source revision. Configure `FRONTEND_URL` on the backend to the frontend's public HTTPS origin. Because browser requests go to the frontend origin and NGINX proxies server-to-server, normal browser API traffic is same-origin; retain the backend CORS allowlist for any separately authorized direct API clients.
+
+### Updating image-backed services
+
+Render image-backed services do not automatically redeploy when a new image is pushed to GHCR. Trigger a deploy from the Render dashboard or configure a Render deploy hook after the GHCR publishing workflow succeeds. Render supports selecting a tag or digest through the deploy hook's `imgURL` parameter. Keep the image digest available for rollbacks.
+
+### Production safeguards
+
+- Configure all database and JWT values as private service environment variables.
+- Use HTTPS, managed database backups, access controls, and a unique strong JWT secret.
+- Never place backend secrets in `VITE_*` frontend build variables: Vite values are embedded in browser-delivered assets.
+- The backend's `prestart` runs database setup/migrations. Back up the database and review migration behavior before each release.
+- Do not use real patient data in this academic MVP; use synthetic demonstration data until privacy, security, clinical, legal, and regulatory reviews are complete.
 
 ## Security and operational notes
 
