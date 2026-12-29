@@ -69,6 +69,45 @@ try {
     );
   });
 
+  await sequelize.transaction(async (transaction) => {
+    const [migrationRows] = await sequelize.query(
+      "SELECT migration_name FROM schema_migrations WHERE migration_name = '003_visit_status_consistency'",
+      { transaction }
+    );
+
+    if (migrationRows.length > 0) {
+      return;
+    }
+
+    const [invalidStatuses] = await sequelize.query(
+      `SELECT DISTINCT status
+       FROM visits
+       WHERE UPPER(BTRIM(status)) NOT IN ('PLANNED', 'ATTENDED', 'ABSENT', 'POSTPONED', 'CLOSED')`,
+      { transaction }
+    );
+
+    if (invalidStatuses.length > 0) {
+      const values = invalidStatuses.map((row) => row.status).join(', ');
+      throw new Error(`Visit status migration stopped: unsupported status value(s): ${values}. Review these records before retrying.`);
+    }
+
+    await sequelize.query(
+      "UPDATE visits SET status = UPPER(BTRIM(status)) WHERE status IS DISTINCT FROM UPPER(BTRIM(status))",
+      { transaction }
+    );
+    await sequelize.query('ALTER TABLE visits DROP CONSTRAINT IF EXISTS chk_visits_status', { transaction });
+    await sequelize.query(
+      `ALTER TABLE visits
+       ADD CONSTRAINT chk_visits_status
+       CHECK (status IN ('PLANNED', 'ATTENDED', 'ABSENT', 'POSTPONED', 'CLOSED'))`,
+      { transaction }
+    );
+    await sequelize.query(
+      "INSERT INTO schema_migrations (migration_name) VALUES ('003_visit_status_consistency')",
+      { transaction }
+    );
+  });
+
   console.log('Database migrations completed successfully.');
 } catch (error) {
   console.error(`Database migration failed: ${error.message}`);
