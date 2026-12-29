@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { Op } from 'sequelize';
+import sequelize from '../config/database.js';
 import {
   authenticate,
   authorize,
@@ -95,15 +96,40 @@ router.patch('/admin/clinics/:id', authorize(...admin), validateNumericId('id'),
   try {
     const clinic = await Clinic.findByPk(req.params.id);
     if (!clinic) throw fail('Clinic not found.', 404);
-    const oldValue = { is_active: clinic.is_active };
     const nextActive = req.body?.is_active;
     if (typeof nextActive !== 'boolean') throw fail('is_active must be a boolean.');
-    await clinic.update({ is_active: nextActive });
-    if (!nextActive) {
-      await User.update({ is_active: false }, { where: { clinic_id: clinic.id } });
-    }
-    await writeAudit(req.user.id, nextActive ? 'ACTIVATE' : 'DEACTIVATE', 'CLINIC', clinic.id, oldValue, { is_active: nextActive });
-    return res.json({ status: 'success', data: clinic });
+
+    const updatedClinic = await sequelize.transaction(async (transaction) => {
+      const lockedClinic = await Clinic.findByPk(req.params.id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!lockedClinic) throw fail('Clinic not found.', 404);
+
+      const oldValue = { is_active: lockedClinic.is_active };
+      await lockedClinic.update({ is_active: nextActive }, { transaction });
+
+      if (!nextActive) {
+        await User.update(
+          { is_active: false },
+          { where: { clinic_id: lockedClinic.id }, transaction }
+        );
+      }
+
+      await writeAudit(
+        req.user.id,
+        nextActive ? 'ACTIVATE' : 'DEACTIVATE',
+        'CLINIC',
+        lockedClinic.id,
+        oldValue,
+        { is_active: nextActive },
+        transaction
+      );
+
+      return lockedClinic;
+    });
+
+    return res.json({ status: 'success', data: updatedClinic });
   } catch (error) { return sendError(res, error); }
 });
 
