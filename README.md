@@ -32,7 +32,7 @@ The current backend work includes:
 - Privacy-safe system-wide and clinic-scoped access/modification history.
 - Permanent deletion of a mother's record and associated data on request, with minimal non-identifying audit metadata.
 
-The MVP includes clinic and account administration, configurable calendar rules and operational settings, privacy-safe access history, clinic staff management, reminder logs, and follow-up workflows. This branch is awaiting its full CI and end-to-end verification before it can be considered ready to merge. Version 2 features—educational content, aggregate reports, and the danger-sign checker—are intentionally outside the MVP.
+The MVP includes clinic and account administration, configurable calendar rules and operational settings, privacy-safe access history, clinic staff management, reminder logs, and follow-up workflows. The backend changes merged into `main` have passed the GitHub Actions backend test matrix (Node.js 22 and 24), dependency audit, and Docker Compose configuration/image-build validation. A local end-to-end run with the development Compose stack remains a final environment-level check. Version 2 features—educational content, aggregate reports, and the danger-sign checker—are intentionally outside the MVP.
 
 ## User roles
 
@@ -69,7 +69,8 @@ Mothers are beneficiaries of the service and do not need an application login in
 ├── frontend/             # React + Vite web application
 ├── docs/                 # Project, API, design and sprint documentation
 ├── .env.example          # Local environment template (kept at repository root)
-├── docker-compose.yml    # Local PostgreSQL service
+├── docker-compose.yml    # Development stack: backend, frontend, PostgreSQL and pgAdmin
+├── docker-compose.prod.yml # Production stack: backend and frontend (external PostgreSQL)
 └── README.md
 ```
 
@@ -239,7 +240,7 @@ docker compose exec postgres psql -U postgres -d mamamed_db -c "CREATE DATABASE 
 docker compose exec -T postgres psql -U postgres -d mamamed_test < docs/resources/schema/schema.sql
 ```
 
-In Git Bash, run `export DB_NAME=mamamed_test`, then `npm --prefix backend run seed:calendar`, `npm --prefix backend run db:migrate-reminders`, and `npm --prefix backend test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The GitHub Actions checks for Node.js 22 and 24, including the dependency audit, also passed for the preceding commit; they are rerun when this documentation update is pushed.
+In Git Bash, run `export DB_NAME=mamamed_test`, then `npm --prefix backend run seed:calendar`, `npm --prefix backend run db:migrate-reminders`, and `npm --prefix backend test`. In PowerShell, set `$env:DB_NAME = "mamamed_test"` first. Restore `DB_NAME=mamamed_db` before starting the development API. The test helper refuses to truncate any database whose name does not end in `_test`. The regression suite covers invalid input, account state, archived records, date boundaries, and mandatory password changes. **Latest local verification (27 December 2026):** `npm test` completed with 42 tests passed and 0 failed against the isolated `mamamed_test` PostgreSQL database. The latest GitHub Actions validation on `main` passed for Node.js 22 and 24, the backend dependency audit, and Docker Compose configuration and image builds. The production Compose file runs the backend and frontend containers only; it expects PostgreSQL to be provided externally and configured through the server's private `.env` file. The development Compose file includes PostgreSQL and pgAdmin.
 
 Tests use synthetic data and must not use real patient information.
 
