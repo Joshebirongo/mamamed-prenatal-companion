@@ -38,7 +38,7 @@ export const listClinicAuditLogs = async (req, res) => {
       attributes: ['id'],
     });
     const userIds = staff.map((person) => person.id);
-    if (req.query.user_id && !/^\\d+$/.test(String(req.query.user_id))) {
+    if (req.query.user_id && !/^\d+$/.test(String(req.query.user_id))) {
       return res.status(400).json({ status: 'error', message: 'user_id must be numeric.' });
     }
     const scopedIds = req.query.user_id
