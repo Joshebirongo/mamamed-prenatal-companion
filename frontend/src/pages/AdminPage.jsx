@@ -53,8 +53,13 @@ export default function AdminPage() {
 
   const run = async (action, success) => {
     setError(''); setNotice(''); setTemporaryPassword('');
-    try { await action(); setNotice(success); await load(tab); }
-    catch (e) { setError(getErrorMessage(e)); }
+    try {
+      await action();
+      await load(tab);
+      setNotice(success);
+    } catch (e) {
+      setError(getErrorMessage(e));
+    }
   };
   const createClinic = (e) => {
     e.preventDefault();
@@ -68,8 +73,9 @@ export default function AdminPage() {
         clinic_id: userForm.role === 'CLINIC_MANAGER' ? Number(userForm.clinic_id) : null,
       });
       setTemporaryPassword(response.data.data.temporary_password);
+      setUserForm({ ...userForm, email: '' });
+      await load('users');
       setNotice(t('accountCreated'));
-      setUserForm({ ...userForm, email: '' }); await load('users');
     } catch (e2) { setError(getErrorMessage(e2)); }
   };
   const createRule = (e) => {
