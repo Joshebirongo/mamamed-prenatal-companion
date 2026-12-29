@@ -125,6 +125,10 @@ export const registerChildBirth = async (req, res) => {
         );
         return res.status(201).json({ status: 'success', data: result });
     } catch (error) {
-        return sendError(res, error);
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({
+            status: 'error',
+            message: statusCode < 500 ? error.message : 'An unexpected error occurred.'
+        });
     }
 };
