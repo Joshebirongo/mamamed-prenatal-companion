@@ -4,7 +4,9 @@ import {
     getMothersByClinic,
     getMotherById,
     updateMother,
-    withdrawMotherConsent
+    withdrawMotherConsent,
+    addChildBirth,
+    deleteMotherRecord
 } from '../services/motherService.js';
 
 const sendError = (res, error) => res.status(error.statusCode || 500).json({
@@ -88,6 +90,32 @@ export const withdrawConsent = async (req, res) => {
             status: 'success',
             data: result
         });
+    } catch (error) {
+        return sendError(res, error);
+    }
+};
+
+
+// Delete a mother record and its associated data.
+export const deleteMother = async (req, res) => {
+    try {
+        const result = await deleteMotherRecord(req.params.id, req.user.clinicId, req.user);
+        return res.status(200).json({ status: 'success', data: result });
+    } catch (error) {
+        return sendError(res, error);
+    }
+};
+
+// Register a child's birth date for an existing mother.
+export const registerChildBirth = async (req, res) => {
+    try {
+        const result = await addChildBirth(
+            req.params.id,
+            req.user.clinicId,
+            req.body?.birth_date,
+            req.user
+        );
+        return res.status(201).json({ status: 'success', data: result });
     } catch (error) {
         return sendError(res, error);
     }
