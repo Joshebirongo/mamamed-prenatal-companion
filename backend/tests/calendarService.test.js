@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import Visit from '../src/models/Visit.js';
 import { calculateVisitDate } from '../src/services/calendarService.js';
+
+test('normalizes visit status values to uppercase before persistence', () => {
+  const visit = Visit.build({ status: ' planned ' });
+  assert.equal(visit.status, 'PLANNED');
+});
+
+test('rejects unsupported visit status values', async () => {
+  const visit = Visit.build({ status: 'UNKNOWN' });
+  await assert.rejects(
+    visit.validate(),
+    (error) => error.errors.some((item) => item.path === 'status')
+  );
+});
 
 test('calculates antenatal contacts from EDD', () => {
   assert.equal(
