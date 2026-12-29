@@ -16,7 +16,11 @@
     "db:migrate-reminders": "node src/scripts/migrateReminderHistory.js",
     "seed:calendar": "node src/scripts/seedCalendarRules.js",
     "seed:admin": "node src/scripts/seedInitialAdmin.js",
-    "coverage": "node --env-file=.env.test --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.js\""
+    "coverage": "node --env-file=.env.test --test --test-concurrency=1 --experimental-test-coverage \"tests/**/*.test.js\"",
+    "db:migrate": "node src/scripts/migrateDatabase.js",
+    "db:setup": "npm run db:migrate && npm run seed:calendar",
+    "predev": "npm run db:setup",
+    "prestart": "npm run db:setup"
   },
   "devDependencies": {
     "nodemon": "^3.1.14",

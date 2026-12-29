@@ -112,7 +112,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Update `.env` with your local PostgreSQL credentials and a private JWT secret. With the default Docker Compose configuration, set `DB_USER=postgres` and make `DB_PASSWORD` match `POSTGRES_ADMIN_PASSWORD`. Keep `DB_NAME`, `DB_HOST`, and `DB_PORT` consistent with the values in the example.
+Update `.env` with your local PostgreSQL credentials and a private JWT secret. With the default Docker Compose configuration, `DB_USER` and `DB_PASSWORD` are used to initialize PostgreSQL and configure the backend. Compose overrides `DB_HOST` and `DB_PORT` inside the backend container so it connects to the `postgres` service.
 
 Never commit the real `.env` file or share production secrets.
 
@@ -307,3 +307,78 @@ npm --prefix frontend run dev
 The frontend is configured to call `http://localhost:7599/api` by default. If you change the backend port, update `VITE_API_URL` in `frontend/.env` and keep the backend CORS setting `FRONTEND_URL=http://localhost:5173` in the repository-root `.env` aligned with the frontend origin.
 
 **Note:** These are local development addresses; they are not public deployment URLs. The backend defaults to port `3000` when no `API_PORT` or `PORT` is configured. The current frontend configuration uses port `7599`, so both services must use matching settings.
+
+
+## Docker workflows
+
+The repository provides two separate Compose configurations. The development stack contains **exactly four services** (backend, frontend, PostgreSQL, and pgAdmin). The production stack contains **exactly two services** (backend and frontend); production PostgreSQL must be provided separately, for example by a managed database service.
+
+### Development stack
+
+1. Copy `.env.example` to `.env` and replace every example password/secret with strong local values. In particular, set `DB_PASSWORD`, `PGADMIN_DEFAULT_PASSWORD`, and `JWT_SECRET`.
+2. Start the complete development environment:
+
+```bash
+docker compose up --build -d
+```
+
+3. Follow service startup:
+
+```bash
+docker compose ps
+docker compose logs -f backend frontend
+```
+
+Development URLs:
+
+| Service | URL |
+|---|---|
+| React + Vite frontend | http://localhost:5173 |
+| Backend API | http://localhost:7599 |
+| Backend health | http://localhost:7599/health |
+| pgAdmin | http://localhost:5050 |
+
+The backend connects to PostgreSQL using the Compose service DNS name `postgres:5432`; it must not use `localhost` from inside its container. The browser accesses the API through the host-mapped API port. PostgreSQL and pgAdmin data are stored in named volumes. The frontend and backend source directories are mounted for development hot reload.
+
+To stop the development containers without deleting database or pgAdmin data:
+
+```bash
+docker compose down
+```
+
+Do not use `docker compose down -v` unless you intentionally want to permanently delete the named volumes and their data.
+
+### Production stack
+
+The production Compose file deliberately does not start PostgreSQL or pgAdmin. Configure the root `.env` with the connection details of an already provisioned production PostgreSQL database, a strong `JWT_SECRET`, and any required application settings. In particular, `DB_HOST` must be the reachable database hostname from the backend container (not `127.0.0.1` unless the database is in that same container, which is not recommended).
+
+Build and start the two production services:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+The frontend is served as a static production build by an unprivileged Nginx container on port 8080 internally (published as port 80 by default). Nginx proxies `/api/` and `/health` to the backend over the private Compose network, so browser clients never need to know the backend container hostname. The backend is not published directly to the host.
+
+Inspect and stop production services:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f
+docker compose -f docker-compose.prod.yml down
+```
+
+### Compose validation and image builds
+
+Validate each Compose configuration before starting it:
+
+```bash
+docker compose config
+docker compose -f docker-compose.prod.yml config
+docker compose build
+docker compose -f docker-compose.prod.yml build
+```
+
+The backend and frontend Dockerfiles use separate development and production targets. Both images install dependencies from their committed lockfiles; the production backend excludes development dependencies and runs as the non-root Node user. Local `.env` files, dependencies, build outputs, tests, and Git metadata are excluded from the relevant build contexts. Runtime secrets are supplied through the environment and are not copied into images.
+
+**Important:** Vite variables are embedded into the frontend bundle at build time and must never contain secrets. The production frontend uses the relative API path `/api`, routed by Nginx to the backend service.
