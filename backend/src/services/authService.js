@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 
+import sequelize from '../config/database.js';
 import { User, Role, AuditLog } from '../models/index.js';
 
 const MAX_LOGIN_ATTEMPTS = 5;
@@ -18,86 +19,88 @@ export const login = async (email, password) => {
   if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     throw createError('A valid email and password are required.', 400);
   }
+
   const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({
-    where: {
-      email: normalizedEmail,
-    },
-    include: [
-      {
+
+  // Serialize login attempts for the same account. The row lock ensures that
+  // concurrent failures cannot overwrite one another's counter increments.
+  const result = await sequelize.transaction(async (transaction) => {
+    const user = await User.findOne({
+      where: { email: normalizedEmail },
+      include: [{
         model: Role,
         as: 'role',
         attributes: ['id', 'name'],
-      },
-    ],
-  });
-
-  if (!user) {
-    throw createError('Invalid email or password.', 401);
-  }
-
-  if (!user.is_active) {
-    throw createError('This account is inactive.', 403);
-  }
-
-  // Check whether the account is locked.
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    throw createError('Account temporarily locked. Try again later.', 423);
-  }
-
-  // Reset an expired lock.
-  if (user.locked_until) {
-    await user.update({
-      failed_logins: 0,
-      locked_until: null,
+      }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
     });
-  }
 
-  // Verify the password.
-  const isPasswordValid = await bcrypt.compare(
-    password,
-    user.password_hash
-  );
-
-  if (!isPasswordValid) {
-    await AuditLog.create({ user_id: user.id, action: 'LOGIN_FAILED', entity: 'USER', entity_id: user.id });
-    const failedAttempts = user.failed_logins + 1;
-
-    const updateData = {
-      failed_logins: failedAttempts,
-    };
-
-    if (failedAttempts >= MAX_LOGIN_ATTEMPTS) {
-      updateData.locked_until = new Date(
-        Date.now() + LOCK_DURATION
-      );
+    if (!user) {
+      return { error: createError('Invalid email or password.', 401) };
     }
 
-    await user.update(updateData);
-
-    if (failedAttempts >= MAX_LOGIN_ATTEMPTS) {
-      throw createError(
-        'Account temporarily locked for 15 minutes.',
-        423
-      );
+    if (!user.is_active) {
+      return { error: createError('This account is inactive.', 403) };
     }
 
-    throw createError('Invalid email or password.', 401);
-  }
+    const now = new Date();
+    if (user.locked_until && new Date(user.locked_until) > now) {
+      return { error: createError('Account temporarily locked. Try again later.', 423) };
+    }
 
-  if (!process.env.JWT_SECRET) {
-    throw createError('JWT configuration is missing.', 500);
-  }
+    const previousAttempts = user.locked_until ? 0 : Number(user.failed_logins || 0);
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
 
-  await AuditLog.create({ user_id: user.id, action: 'LOGIN_SUCCESS', entity: 'USER', entity_id: user.id });
+    if (!isPasswordValid) {
+      const failedAttempts = previousAttempts + 1;
+      const updateData = {
+        failed_logins: failedAttempts,
+        locked_until: failedAttempts >= MAX_LOGIN_ATTEMPTS
+          ? new Date(Date.now() + LOCK_DURATION)
+          : null,
+      };
 
-  // Reset failed login attempts.
-  await user.update({
-    failed_logins: 0,
-    locked_until: null,
+      await user.update(updateData, { transaction });
+      await AuditLog.create({
+        user_id: user.id,
+        action: 'LOGIN_FAILED',
+        entity: 'USER',
+        entity_id: user.id,
+      }, { transaction });
+
+      return {
+        error: createError(
+          failedAttempts >= MAX_LOGIN_ATTEMPTS
+            ? 'Account temporarily locked for 15 minutes.'
+            : 'Invalid email or password.',
+          failedAttempts >= MAX_LOGIN_ATTEMPTS ? 423 : 401
+        ),
+      };
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return { error: createError('JWT configuration is missing.', 500) };
+    }
+
+    await user.update({ failed_logins: 0, locked_until: null }, { transaction });
+    await AuditLog.create({
+      user_id: user.id,
+      action: 'LOGIN_SUCCESS',
+      entity: 'USER',
+      entity_id: user.id,
+    }, { transaction });
+
+    return { user };
   });
 
-  // Generate the authentication token.
+  // Throw only after the transaction commits, otherwise Sequelize would roll
+  // back the failed-login counter and audit record along with the HTTP error.
+  if (result.error) {
+    throw result.error;
+  }
+
+  const { user } = result;
   const token = jwt.sign(
     {
       id: user.id,
