@@ -15,6 +15,7 @@ import {
   authorizeClinic,
   validateNumericId,
 } from '../middlewares/authMiddleware.js';
+import { Mother } from '../models/index.js';
 
 const router = Router();
 
