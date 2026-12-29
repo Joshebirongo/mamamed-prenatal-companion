@@ -24,7 +24,11 @@ export const createMother = async (req, res) => {
             data: result
         });
     } catch (error) {
-        return sendError(res, error);
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({
+            status: 'error',
+            message: statusCode < 500 ? error.message : 'An unexpected error occurred.'
+        });
     }
 };
 
@@ -102,7 +106,11 @@ export const deleteMother = async (req, res) => {
         const result = await deleteMotherRecord(req.params.id, req.user.clinicId, req.user);
         return res.status(200).json({ status: 'success', data: result });
     } catch (error) {
-        return sendError(res, error);
+        const statusCode = error.statusCode || 500;
+        return res.status(statusCode).json({
+            status: 'error',
+            message: statusCode < 500 ? error.message : 'An unexpected error occurred.'
+        });
     }
 };
 
