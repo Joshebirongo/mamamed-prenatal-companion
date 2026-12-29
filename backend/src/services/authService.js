@@ -25,13 +25,10 @@ export const login = async (email, password) => {
   // Serialize login attempts for the same account. The row lock ensures that
   // concurrent failures cannot overwrite one another's counter increments.
   const result = await sequelize.transaction(async (transaction) => {
+    // Lock only the users row. PostgreSQL cannot apply FOR UPDATE to the
+    // nullable side of the LEFT JOIN Sequelize creates for the role include.
     const user = await User.findOne({
       where: { email: normalizedEmail },
-      include: [{
-        model: Role,
-        as: 'role',
-        attributes: ['id', 'name'],
-      }],
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
@@ -42,6 +39,15 @@ export const login = async (email, password) => {
 
     if (!user.is_active) {
       return { error: createError('This account is inactive.', 403) };
+    }
+
+    const role = await Role.findByPk(user.role_id, {
+      attributes: ['id', 'name'],
+      transaction,
+    });
+
+    if (!role) {
+      return { error: createError('User role is not configured.', 500) };
     }
 
     const now = new Date();
@@ -91,7 +97,7 @@ export const login = async (email, password) => {
       entity_id: user.id,
     }, { transaction });
 
-    return { user };
+    return { user, role };
   });
 
   // Throw only after the transaction commits, otherwise Sequelize would roll
@@ -100,11 +106,11 @@ export const login = async (email, password) => {
     throw result.error;
   }
 
-  const { user } = result;
+  const { user, role } = result;
   const token = jwt.sign(
     {
       id: user.id,
-      role: user.role.name,
+      role: role.name,
       clinicId: user.clinic_id,
       mustChangePassword: user.must_change_password,
     },
@@ -117,7 +123,7 @@ export const login = async (email, password) => {
     user: {
       id: user.id,
       email: user.email,
-      role: user.role.name,
+      role: role.name,
       clinic_id: user.clinic_id,
       must_change_password: user.must_change_password,
     },
