@@ -32,34 +32,6 @@ router.patch('/admin/clinics/:id', authorize(...admin), validateNumericId('id'),
 
 router.get('/admin/users', authorize(...admin), handleAdminUsersGet3);
 
-) => {
-  if (!validEmail(email)) throw fail('A valid email address is required.');
-  const role = await Role.findOne({ where: { name: roleName } });
-  if (!role) throw fail(`Role ${roleName} is not configured. Run the role seed script first.`, 500);
-  if (roleName === 'HEALTH_WORKER' || roleName === 'CLINIC_MANAGER') {
-    if (!clinicId) throw fail('A clinic is required for this account.');
-    const clinic = await Clinic.findByPk(clinicId);
-    if (!clinic || !clinic.is_active) throw fail('The selected clinic does not exist or is inactive.', 404);
-  } else if (clinicId) {
-    throw fail('This account role must not be assigned to a clinic.');
-  }
-  const temporaryPassword = makeTemporaryPassword();
-  const user = await User.create({
-    role_id: role.id,
-    clinic_id: clinicId || null,
-    email: email.trim().toLowerCase(),
-    password_hash: await bcrypt.hash(temporaryPassword, 12),
-    is_active: true,
-    must_change_password: true,
-  });
-  await writeAudit(actorId, 'CREATE', entity, user.id, null, {
-    email: user.email, role: roleName, clinic_id: user.clinic_id, is_active: true,
-  });
-  return {
-    user: { id: user.id, email: user.email, role: roleName, clinic_id: user.clinic_id, must_change_password: true },
-    temporary_password: temporaryPassword,
-  };
-};
 
 router.post('/admin/users', authorize(...admin), handleAdminUsersPost4);
 
