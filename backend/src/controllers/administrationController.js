@@ -276,3 +276,27 @@ export const handleStaffIdPatch14 = async (req, res) => {
     return res.json({ status: 'success', data: { id: user.id, email: user.email, is_active: user.is_active } });
   } catch (error) { return sendError(res, error); }
 };
+
+
+const createAccount = async ({ email, roleName, clinicId, actorId, entity }
+
+const validateRule = (body) => {
+  const visitType = String(body?.visit_type || '').toUpperCase();
+  const anchor = String(body?.anchor || '').toUpperCase();
+  const label = String(body?.label || '').trim();
+  const offset = Number(body?.offset_days);
+  if (!['ANTENATAL', 'POSTNATAL', 'IMMUNIZATION'].includes(visitType)) throw fail('Invalid visit_type.');
+  if (!label || label.length > 80) throw fail('A rule label is required (maximum 80 characters).');
+  if (!Number.isInteger(offset)) throw fail('offset_days must be an integer.');
+  if (visitType === 'ANTENATAL') {
+    const gestationalWeek = 40 + (offset / 7);
+    if (offset % 7 !== 0 || gestationalWeek < 1 || gestationalWeek > 42) {
+      throw fail('Antenatal timing must represent a whole gestational week between 1 and 42.');
+    }
+  } else if (offset < 0 || offset > 730) {
+    throw fail('Postnatal and immunization timing must be between day 0 and day 730 after birth.');
+  }
+  const expectedAnchor = visitType === 'ANTENATAL' ? 'EDD' : 'DOB';
+  if (anchor !== expectedAnchor) throw fail(`${visitType} rules must use the ${expectedAnchor} anchor.`);
+  return { visit_type: visitType, anchor, label, offset_days: offset };
+};
