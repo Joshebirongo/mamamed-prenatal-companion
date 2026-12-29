@@ -223,3 +223,7 @@ $RECYCLE.BIN/
 
 # Test environment credentials
 /backend/.env.test
+
+# Local PostgreSQL backups (never commit database dumps)
+mamamed_backup_*.dump
+mamamed_backup_*.sql
