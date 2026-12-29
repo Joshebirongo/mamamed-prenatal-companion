@@ -68,6 +68,7 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile
           target: production
+          platforms: linux/amd64
           push: false
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
