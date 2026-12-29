@@ -65,7 +65,9 @@ The production Compose file pulls published images; it does not build from local
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Managed PostgreSQL connection |
 | `JWT_SECRET` | Strong private signing secret |
 | `FRONTEND_URL` | Public origin of the frontend, used by backend CORS |
-| `FRONTEND_HOST_PORT` | Host port for NGINX; defaults to `8080` |
+| `BACKEND_UPSTREAM` | Backend origin used by frontend NGINX; defaults to `http://backend:3000` in Compose |
+| `FRONTEND_PORT` | NGINX container listen port in Compose; defaults to `8080` |
+| `FRONTEND_HOST_PORT` | Host port mapped to NGINX; defaults to `8080` |
 
 Example environment setup (use a protected environment file outside version control or the host's secret manager):
 
@@ -80,6 +82,8 @@ DB_USER=your_database_user
 DB_PASSWORD=replace_with_a_secret
 JWT_SECRET=replace_with_a_long_random_secret
 FRONTEND_URL=https://your-frontend-domain.example
+BACKEND_UPSTREAM=http://backend:3000
+FRONTEND_PORT=8080
 FRONTEND_HOST_PORT=8080
 ```
 
