@@ -278,7 +278,7 @@ export const handleStaffIdPatch14 = async (req, res) => {
 };
 
 
-const createAccount = async ({ email, roleName, clinicId, actorId, entity }) 
+const createAccount = async ({ email, roleName, clinicId, actorId, entity }) => {
   if (!validEmail(email)) throw fail('A valid email address is required.');
   const role = await Role.findOne({ where: { name: roleName } });
   if (!role) throw fail(`Role ${roleName} is not configured. Run the role seed script first.`, 500);
