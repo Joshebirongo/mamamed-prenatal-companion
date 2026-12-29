@@ -555,10 +555,25 @@ export const deleteMotherRecord = async (motherId, clinicId, authenticatedUser) 
         if (consentIds.length) await Consent.destroy({ where: { id: { [Op.in]: consentIds } }, transaction });
 
         // Remove audit payloads that could contain this mother's personal data.
-        const relatedEntityIds = [mother.id, ...visitIds, ...caseIds, ...childIds, ...consentIds, ...reminderIds];
-        if (relatedEntityIds.length) {
+        // Scope by both entity type and entity ID: IDs are generated independently
+        // by each table, so an ID collision must not delete another record's audit log.
+        const relatedAuditRecords = [
+            { entity: 'MOTHER', ids: [mother.id] },
+            { entity: 'VISIT', ids: visitIds },
+            { entity: 'FOLLOW_UP_CASE', ids: caseIds },
+            { entity: 'CHILD', ids: childIds },
+            { entity: 'CONSENT', ids: consentIds },
+            { entity: 'REMINDER', ids: reminderIds }
+        ].filter(({ ids }) => ids.length > 0);
+
+        if (relatedAuditRecords.length) {
             await AuditLog.destroy({
-                where: { entity_id: { [Op.in]: relatedEntityIds } },
+                where: {
+                    [Op.or]: relatedAuditRecords.map(({ entity, ids }) => ({
+                        entity,
+                        entity_id: { [Op.in]: ids }
+                    }))
+                },
                 transaction
             });
         }
