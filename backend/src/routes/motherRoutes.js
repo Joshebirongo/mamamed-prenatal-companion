@@ -6,6 +6,8 @@ import {
   showMother,
   editMother,
   withdrawConsent,
+  deleteMother,
+  registerChildBirth,
 } from '../controllers/motherController.js';
 import {
   authenticate,
@@ -13,8 +15,6 @@ import {
   authorizeClinic,
   validateNumericId,
 } from '../middlewares/authMiddleware.js';
-import { Mother } from '../models/index.js';
-import { addChildBirth, deleteMotherRecord } from '../services/motherService.js';
 
 const router = Router();
 
@@ -61,17 +61,7 @@ router.delete(
   validateNumericId('id'),
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
-  async (req, res) => {
-    try {
-      const result = await deleteMotherRecord(req.params.id, req.user.clinicId, req.user);
-      return res.json({ status: 'success', data: result });
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        status: 'error',
-        message: (error.statusCode || 500) < 500 ? error.message : 'An unexpected error occurred.',
-      });
-    }
-  }
+  deleteMother
 );
 
 router.post(
@@ -79,24 +69,7 @@ router.post(
   validateNumericId('id'),
   authorize(...healthWorkerOnly),
   authorizeMotherClinic,
-  async (req, res) => {
-    try {
-      const result = await addChildBirth(
-        req.params.id,
-        req.user.clinicId,
-        req.body?.birth_date,
-        req.user
-      );
-
-      return res.status(201).json({
-        status: 'success',
-        data: result,
-      });
-    } catch (error) {
-      const statusCode = error.statusCode || 500;
-      return res.status(statusCode).json({ status: 'error', message: statusCode < 500 ? error.message : 'An unexpected error occurred.' });
-    }
-  }
+  registerChildBirth
 );
 
 export default router;
