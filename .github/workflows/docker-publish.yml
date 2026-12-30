@@ -52,7 +52,7 @@ jobs:
 
       - name: Generate backend image tags and labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ needs.prepare.outputs.image_owner }}/${{ needs.prepare.outputs.repository }}-backend
           tags: |
@@ -96,7 +96,7 @@ jobs:
 
       - name: Generate frontend image tags and labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ needs.prepare.outputs.image_owner }}/${{ needs.prepare.outputs.repository }}-frontend
           tags: |
