@@ -306,6 +306,7 @@ export const recalculateAntenatalVisits = async (
       {
         original_date: visit.scheduled_date,
         scheduled_date: newScheduledDate,
+        status: newScheduledDate < today() ? 'CLOSED' : 'PLANNED',
         updated_by: userId,
       },
       ...(transaction ? [{ transaction }] : [{}])
