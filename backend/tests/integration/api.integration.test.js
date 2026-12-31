@@ -13,6 +13,7 @@ import {
   sequelize,
   User,
   Mother,
+  Child,
   Visit,
   Reminder,
   Consent,
@@ -408,4 +409,88 @@ test('mandatory password change blocks protected routes but allows password chan
   assert.equal(changed.status, 200);
   const allowed = await request(app).get('/api/mothers').set('Authorization', auth(changed.body.token));
   assert.equal(allowed.status, 200);
+});
+
+
+test('MVP: recording a birth generates postnatal and immunization visits with reminders', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const birthDate = futureDate(0);
+
+  const response = await request(app)
+    .post(`/api/mothers/${created.mother.id}/children`)
+    .set('Authorization', auth(base.tokens.hwA))
+    .send({ birth_date: birthDate });
+
+  assert.equal(response.status, 201, JSON.stringify(response.body));
+  assert.equal(response.body.data.child.birth_date, birthDate);
+
+  const child = await Child.findByPk(response.body.data.child.id);
+  assert.ok(child);
+
+  const childVisits = await Visit.findAll({
+    where: { mother_id: created.mother.id, child_id: child.id },
+    include: [{ model: CalendarRule, as: 'calendarRule' }],
+    order: [['scheduled_date', 'ASC']],
+  });
+
+  const postnatal = childVisits.filter((visit) => visit.visit_type === 'POSTNATAL');
+  const immunization = childVisits.filter((visit) => visit.visit_type === 'IMMUNIZATION');
+
+  assert.deepEqual(postnatal.map((visit) => visit.calendarRule.label).sort(), ['Day 10', 'Day 3', 'Day 42']);
+  assert.deepEqual(immunization.map((visit) => visit.calendarRule.label).sort(), ['10 weeks', '14 weeks', '6 weeks', '9 months', 'At birth']);
+  assert.ok(childVisits.every((visit) => visit.status === 'PLANNED'));
+  assert.ok(childVisits.every((visit) => visit.scheduled_date >= birthDate));
+
+  const reminders = await Reminder.findAll({
+    where: { visit_id: childVisits.map((visit) => visit.id) },
+  });
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.every((reminder) => ['scheduled'].includes(reminder.status)));
+  assert.ok(reminders.every((reminder) => [1, 2].includes(reminder.offset_days)));
+
+  const antenatalVisits = await Visit.findAll({
+    where: { mother_id: created.mother.id, visit_type: 'ANTENATAL' },
+  });
+  assert.ok(antenatalVisits.length > 0);
+  assert.ok(antenatalVisits.every((visit) => visit.status === 'CLOSED'));
+
+  const antenatalIds = antenatalVisits.map((visit) => visit.id);
+  const remainingAntenatalReminders = await Reminder.count({
+    where: { visit_id: antenatalIds, status: 'scheduled' },
+  });
+  assert.equal(remainingAntenatalReminders, 0);
+});
+
+test('MVP: late birth registration skips past postnatal and immunization dates but keeps future visits', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA);
+  const birthDate = pastDate(20);
+
+  const response = await request(app)
+    .post(`/api/mothers/${created.mother.id}/children`)
+    .set('Authorization', auth(base.tokens.hwA))
+    .send({ birth_date: birthDate });
+
+  assert.equal(response.status, 201, JSON.stringify(response.body));
+
+  const childVisits = await Visit.findAll({
+    where: { mother_id: created.mother.id, child_id: response.body.data.child.id },
+    include: [{ model: CalendarRule, as: 'calendarRule' }],
+  });
+
+  const labels = childVisits.map((visit) => visit.calendarRule.label).sort();
+  assert.deepEqual(labels, ['10 weeks', '14 weeks', '6 weeks', '9 months', 'Day 42']);
+  assert.ok(childVisits.every((visit) => visit.scheduled_date >= futureDate(0)));
+  assert.ok(childVisits.every((visit) => visit.status === 'PLANNED'));
+
+  const reminders = await Reminder.findAll({
+    where: { visit_id: childVisits.map((visit) => visit.id) },
+  });
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.every((reminder) => reminder.status === 'scheduled'));
 });
