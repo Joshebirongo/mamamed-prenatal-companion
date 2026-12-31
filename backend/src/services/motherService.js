@@ -462,7 +462,7 @@ export const withdrawMotherConsent = async (
                 {
                     where: {
                         visit_id: { [Op.in]: visitIds },
-                        status: 'scheduled'
+                        status: { [Op.in]: ['scheduled', 'failed'] }
                     },
                     transaction
                 }
