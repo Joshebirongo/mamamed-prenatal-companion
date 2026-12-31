@@ -12,13 +12,13 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-ARG VITE_API_URL=/api
+ARG VITE_API_URL=https://mamamed-prenatal-companion-api.onrender.com/api
 ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 COPY --from=build /app/dist /usr/share/nginx/html
-ENV PORT=8080 BACKEND_UPSTREAM=http://backend:3000
+ENV PORT=8080
 COPY default.conf.template /etc/nginx/templates/default.conf.template
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
