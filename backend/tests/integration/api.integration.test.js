@@ -409,3 +409,40 @@ test('mandatory password change blocks protected routes but allows password chan
   const allowed = await request(app).get('/api/mothers').set('Authorization', auth(changed.body.token));
   assert.equal(allowed.status, 200);
 });
+
+
+test('MVP: recalculating EDD closes antenatal visits moved into the past and cancels reminders', async () => {
+  await resetDatabase();
+  await ensureCalendarRules();
+  const base = await seedBase();
+  const created = await registerMother(base.tokens.hwA, {
+    expected_due_date: futureDate(280),
+  });
+
+  const before = await request(app)
+    .get(`/api/visits/mother/${created.mother.id}`)
+    .set('Authorization', auth(base.tokens.hwA));
+  assert.equal(before.status, 200);
+  const antenatal = before.body.data.filter((visit) => visit.visit_type === 'ANTENATAL');
+  assert.ok(antenatal.length > 0);
+
+  const update = await request(app)
+    .put(`/api/mothers/${created.mother.id}`)
+    .set('Authorization', auth(base.tokens.hwA))
+    .send({ expected_due_date: futureDate(60) });
+  assert.equal(update.status, 200);
+
+  const after = await request(app)
+    .get(`/api/visits/mother/${created.mother.id}`)
+    .set('Authorization', auth(base.tokens.hwA));
+  assert.equal(after.status, 200);
+
+  const pastVisits = after.body.data.filter(
+    (visit) => visit.visit_type === 'ANTENATAL' && visit.scheduled_date < new Date().toISOString().slice(0, 10)
+  );
+  assert.ok(pastVisits.length > 0);
+  for (const visit of pastVisits) {
+    assert.equal(visit.status, 'CLOSED');
+    assert.ok(visit.reminders.every((reminder) => reminder.status === 'cancelled'));
+  }
+});
