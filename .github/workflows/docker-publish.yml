@@ -144,7 +144,4 @@ jobs:
           fi
           IMAGE_URL="ghcr.io/${IMAGE_OWNER}/${IMAGE_REPOSITORY}-frontend:${IMAGE_TAG}"
           echo "Triggering Render deployment for ${IMAGE_URL}"
-          curl --fail --silent --show-error --max-time 30 \\
-            --get \\
-            --data-urlencode "imgURL=${IMAGE_URL}" \\
-            "$RENDER_FRONTEND_DEPLOY_HOOK"
+          curl --fail --silent --show-error --max-time 30 --get --data-urlencode "imgURL=${IMAGE_URL}" "$RENDER_FRONTEND_DEPLOY_HOOK"
